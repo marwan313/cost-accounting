@@ -23,12 +23,13 @@ const table = (cap, head, rows) => {
   return `<div class="scroll"><table dir="${rtl ? 'rtl' : 'ltr'}" class="${nums ? 'num' : ''}">${cap ? `<caption>${cap}</caption>` : ''}<thead><tr>${head.map(h => `<th>${cell(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${cell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 };
 const journal = (en, ar, rows) => `<div class="scroll"><table dir="ltr" class="j"><caption><bdi>${en}</bdi> · <bdi>${ar}</bdi></caption><thead><tr><th>Account · الحساب</th><th>Debit مدين</th><th>Credit دائن</th></tr></thead><tbody>${rows.map(([e, a, d, c]) => `<tr><td class="${c ? 'cr' : ''}">${e}<small>${a}</small></td><td>${d ? num(d) : ''}</td><td>${c ? num(c) : ''}</td></tr>`).join('')}</tbody></table></div>`;
-const block = ([t, a, b, c, d]) => ({
+const block = ([t, a, b, c, d, e, g]) => ({
   p: () => pair(a, b),
   l: () => `<ul>${a.map(([e, r]) => `<li>${pair(e, r)}</li>`).join('')}</ul>`,
   f: () => pair(a, b, 'f'),
   t: () => table([b, a].filter(Boolean).map(x => `<bdi>${x}</bdi>`).join(' · '), c, d),
   s: () => `<div class="s">${a.map(step).join('')}</div>`,
+  law: () => `<div class="law"><h3>${pair(a, b, 'lh')}</h3><div class="scroll"><div class="lt" dir="ltr">${c.map(x => Array.isArray(x) ? `<span class="t"><span class="ar" dir="rtl">${x[1]}</span><span class="en">${x[0]}</span></span>` : `<i>${x}</i>`).join('')}</div></div><div class="ls" dir="ltr">${d}</div>${e.length ? `<div class="s">${e.map((x, i) => i === e.length-1 && /\((F|U)\)$/.test(x) ? `<div class="${x.slice(-2, -1)} r">${x}</div>` : step(x)).join('')}</div>` : ''}<p class="lc">${g}</p></div>`,
   n: () => `<div class="note"><strong>انتبه</strong> ${a}</div>`,
   w: () => `<div class="note w"><strong>تصحيح للكتاب</strong> ${a}</div>`,
   j: () => journal(a, b, c),
@@ -46,7 +47,7 @@ function home() {
   main.innerHTML = `<section class="band"><div class="hero"><div>
   <h1>الانحراف مساحة يمكنك أن تراها</h1>
   <p>حرّك السعر والكمية الفعليين وراقب كيف يتكوّن انحراف السعر وانحراف الكمية. هذه هي الفكرة التي تُبنى عليها فصول الكلفة المتقدمة الخمسة، مشروحة هنا بالعربية والإنجليزية.</p>
-  <div class="row"><a class="btn primary" href="#ch1">ابدأ من الفصل الأول</a><a class="btn" href="#quiz">اختبر نفسك</a></div></div>
+  <div class="row"><a class="btn primary" href="#walk">ابدأ بالشرح المتسلسل</a><a class="btn" href="#ch1">الفصل الأول</a><a class="btn" href="#quiz">اختبر نفسك</a></div></div>
   <div class="fig"><svg id="pic" viewBox="0 0 600 350" direction="ltr" role="img" aria-label="رسم مستطيل الكلفة: الكمية أفقياً والسعر عمودياً"></svg>
   <div class="sl"><label for="hq">الكمية الفعلية AQ: <b id="hqv"></b> كغم<input type="range" id="hq" min="6000" max="10000" step="20" value="9400"></label>
   <label for="hp">السعر الفعلي AP: <b id="hpv"></b> د.ع<input type="range" id="hp" min="220" max="380" step="5" value="360"></label></div>
@@ -303,10 +304,27 @@ function notes() {
   ${CH.map(c => { const w = c.sec.flatMap(s => s.b.filter(b => b[0] === 'w').map(b => [s.ar, b[1]])); return w.length ? `<h2 style="margin-top:30px">الفصل ${c.n}</h2>` + w.map(([s, t]) => `<div style="border-bottom:1px solid var(--line);padding:14px 0"><h3>${s}</h3><p>${t}</p></div>`).join('') : ''; }).join('')}</div></section>`;
 }
 
+/* ---------- step-by-step lesson ---------- */
+function walk() {
+  const S = WALK.steps; let i = Math.min(store.get('walk', 0), S.length-1);
+  const draw = () => {
+    const [t, p, big, known, q] = S[i]; store.set('walk', i);
+    main.innerHTML = `<section class="band"><div class="wk"><p class="wf">${WALK.title}. ${WALK.from}</p>
+    <div class="bar"><i style="width:${(i+1)/S.length*100}%"></i></div><p class="wf">الخطوة ${i+1} من ${S.length}</p>
+    <h1 tabindex="-1">${t}</h1><p class="wt">${p}</p>${big ? `<div class="wb" dir="ltr">${big}</div>` : ''}
+    ${q ? `<details><summary>${q[0]}</summary><p>${q[1]}</p></details>` : ''}
+    ${known.length ? `<div class="wn"><span>ما عرفناه حتى الآن</span>${known.map(k => `<bdi>${k}</bdi>`).join('')}</div>` : ''}
+    <div class="row">${i ? '<button id="wp">السابق</button>' : ''}${i < S.length-1 ? '<button class="primary" id="wx">التالي</button>' : '<button id="wr">أعد من البداية</button><a class="btn primary" href="#ch3">أكمل في الفصل الثالث</a>'}</div></div></section>`;
+    const go = n => () => { i = n; draw(); scrollTo(0, 0); $('.wk h1').focus({preventScroll:true}); };
+    if (i) $('#wp').onclick = go(i-1); const x = $('#wx'), r = $('#wr'); if (x) x.onclick = go(i+1); if (r) r.onclick = go(0);
+  };
+  draw();
+}
+
 /* ---------- shell ---------- */
-const NAV = [['home', 'الرئيسة'], ...CH.map(c => ['ch'+c.n, 'الفصل '+c.n]), ['quiz', 'اختبارات'], ['cards', 'بطاقات'], ['lab', 'المختبر'], ['glossary', 'القاموس'], ['notes', 'تصحيحات']];
+const NAV = [['home', 'الرئيسة'], ['walk', 'شرح متسلسل'], ...CH.map(c => ['ch'+c.n, 'الفصل '+c.n]), ['quiz', 'اختبارات'], ['cards', 'بطاقات'], ['lab', 'المختبر'], ['glossary', 'القاموس'], ['notes', 'تصحيحات']];
 $('#nav').innerHTML = NAV.map(([h, t]) => `<a href="#${h}">${t}</a>`).join('');
-const views = {home, quiz, cards:() => cards(), lab:() => lab(), glossary, notes};
+const views = {home, walk, quiz, cards:() => cards(), lab:() => lab(), glossary, notes};
 function route() {
   let h = location.hash.slice(1); if (!NAV.some(n => n[0] === h)) h = 'home';
   $$('#nav a').forEach(a => { if (a.hash === '#'+h) { a.setAttribute('aria-current', 'page'); $('#nav').scrollLeft += a.getBoundingClientRect().left - $('#nav').getBoundingClientRect().left - 40; } else a.removeAttribute('aria-current'); });

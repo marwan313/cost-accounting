@@ -1,4 +1,4 @@
-// Block types: p text | l list | f formula | t table | n note | w book misprint | s solution steps | j journal entry | tree variance tree | flow steps
+// Block types: p text | l list | f formula | t table | n note | w book misprint | s solution steps | law lecture-style law card: en, ar, [[en, ar] or operator], short form, steps, how to decide F/U | j journal entry | tree variance tree | flow steps
 window.CH = [{
 n:1, en:'Cost Accounting for Control', ar:'محاسبة التكاليف لأغراض الرقابة', pages:'1–37',
 idea:'الرقابة = معيار ثم قياس ثم مقارنة ثم تصحيح. ومحاسبة التكاليف هي أداة القياس.',

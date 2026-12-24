@@ -100,6 +100,18 @@ input[type=number]{direction:ltr;text-align:left}
 body[data-lang=ar] .flow .en,body[data-lang=en] .flow .ar,body[data-lang=ar] article h2 .en{display:none}
 .sl input{direction:ltr}
 @media(max-width:600px){.fig svg text{font-size:21px}}
+/* law card: name, term-by-term meaning, short form, substitution, F/U */
+.law{border:1.5px solid var(--ink);padding-bottom:14px}.law>*{margin-inline:18px}.law>*+*{margin-top:12px}.law>h3{margin:0;background:var(--ink);color:var(--bg);padding:10px 18px}
+.lh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 18px}.law .lh .en{margin:0;font-size:16px}
+.lt{display:flex;align-items:center;gap:10px;width:max-content;margin-inline:auto;padding:4px 0}.lt i{font:700 20px var(--head)}
+.lt .t{display:grid;gap:2px;text-align:center;max-width:150px;line-height:1.45;font-size:15px}.lt .t .ar{font-weight:600}.lt .t .en{margin:0;text-align:center;font-size:14px;color:var(--soft)}
+.ls{background:var(--hi);color:#141414;font:700 19px/1.5 var(--head);text-align:center;padding:8px 12px}.s .r{font-weight:700}.lc{font-size:16px}
+@media(max-width:600px){.law>*{margin-inline:12px}.lt{gap:6px;width:auto;flex-wrap:wrap;justify-content:center}.lt .t{max-width:92px;font-size:13px}.lt .t .en{font-size:12px}.ls{font-size:16px}}
+/* step-by-step lesson */
+.wk{max-width:760px;margin-inline:auto}.wk>*+*{margin-top:18px}.wk h1{font-size:clamp(26px,4vw,38px);outline:0}.wf{color:var(--soft);font-size:15px}.wt{font-size:20px;line-height:1.9}
+.wb{background:var(--hi);color:#141414;font:700 clamp(18px,4.4vw,28px)/1.5 var(--head);text-align:center;padding:18px 12px}
+.wn{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1.5px solid var(--line);padding-top:14px}.wn span{flex-basis:100%;font-size:15px;color:var(--soft)}.wn bdi{background:var(--plane);padding:4px 12px;font-weight:600}
+.wk details{border:1.5px solid var(--ink);padding:12px 16px}.wk .row button,.wk .row .btn{flex:1;min-height:52px}
 /* laws */
 .laws{border-bottom:1px solid var(--line)}.laws summary{min-height:44px}.laws small{font-weight:400;color:var(--soft)}
 .lf{display:block;text-align:left;font-weight:600;overflow-wrap:anywhere}
