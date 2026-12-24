@@ -1,0 +1,280 @@
+{
+const $ = (s, r=document) => r.querySelector(s), $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const main = $('#main');
+const store = {
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem('cost.'+k)); return v ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('cost.'+k, JSON.stringify(v)); } catch {} }
+};
+const num = n => (Math.round(n*100)/100).toLocaleString('en-US', {maximumFractionDigits:2});
+const fu = n => Math.abs(n) < .005 ? '0' : `${num(Math.abs(n))} (${n > 0 ? 'F' : 'U'})`;
+const cls = n => Math.abs(n) < .005 ? '' : n > 0 ? 'F' : 'U';
+const isAr = s => /^[^A-Za-z]*[\u0600-\u06FF]/.test(s.replace(/<[^>]*>/g, ''));
+const pair = (en, ar, c='pair') => `<div class="${c}"><div class="ar">${ar}</div><div class="en">${en}</div></div>`;
+const shuffle = a => { a = [...a]; for (let i = a.length-1; i > 0; i--) { const j = Math.random()*(i+1)|0; [a[i],a[j]] = [a[j],a[i]]; } return a; };
+const step = s => isAr(s) ? `<div dir="rtl">${s}</div>` : `<div>${s.replace(/←/g, '→')}</div>`;
+
+/* ---------- content blocks ---------- */
+const treeNode = ([en, ar, v, kids]) => `<div class="tree"><div class="n">${ar}<br>${en}<b class="${cls(v)}">${fu(v)}</b></div>${kids ? `<div class="kids">${kids.map(treeNode).join('')}</div>` : ''}</div>`;
+const tree = n => `<div class="scroll"><div class="tw">${treeNode(n)}</div></div>`;
+const table = (cap, head, rows) => {
+  const all = rows.flat().filter(Boolean), rtl = all.filter(isAr).length * 2 > all.length;
+  const nums = !rtl && rows.every(r => r.slice(1).every(c => /^[\d\s,.()<>/b×kgh%·+−]*$/i.test(c)));
+  const cell = c => `<bdi>${c}</bdi>`;
+  return `<div class="scroll"><table dir="${rtl ? 'rtl' : 'ltr'}" class="${nums ? 'num' : ''}">${cap ? `<caption>${cap}</caption>` : ''}<thead><tr>${head.map(h => `<th>${cell(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${cell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+};
+const journal = (en, ar, rows) => `<div class="scroll"><table dir="ltr" class="j"><caption><bdi>${en}</bdi> · <bdi>${ar}</bdi></caption><thead><tr><th>Account · الحساب</th><th>Debit مدين</th><th>Credit دائن</th></tr></thead><tbody>${rows.map(([e, a, d, c]) => `<tr><td class="${c ? 'cr' : ''}">${e}<small>${a}</small></td><td>${d ? num(d) : ''}</td><td>${c ? num(c) : ''}</td></tr>`).join('')}</tbody></table></div>`;
+const block = ([t, a, b, c, d]) => ({
+  p: () => pair(a, b),
+  l: () => `<ul>${a.map(([e, r]) => `<li>${pair(e, r)}</li>`).join('')}</ul>`,
+  f: () => pair(a, b, 'f'),
+  t: () => table([b, a].filter(Boolean).map(x => `<bdi>${x}</bdi>`).join(' · '), c, d),
+  s: () => `<div class="s">${a.map(step).join('')}</div>`,
+  n: () => `<div class="note"><strong>انتبه</strong> ${a}</div>`,
+  w: () => `<div class="note w"><strong>تصحيح للكتاب</strong> ${a}</div>`,
+  j: () => journal(a, b, c),
+  tree: () => tree(a),
+  flow: () => `<div class="flow">${a.map(([e, r], i) => `<div><i>${i+1}</i><span class="ar">${r}</span> <span class="en">${e}</span></div>`).join('')}</div>`
+})[t]();
+
+/* ---------- progress ---------- */
+let done = store.get('done', {});
+const pct = c => Math.round(c.sec.filter((_, i) => done[c.n+'-'+i]).length / c.sec.length * 100);
+
+/* ---------- home ---------- */
+function home() {
+  const best = store.get('best', {});
+  main.innerHTML = `<section class="band"><div class="hero"><div>
+  <h1>الانحراف مساحة يمكنك أن تراها</h1>
+  <p>حرّك السعر والكمية الفعليين وراقب كيف يتكوّن انحراف السعر وانحراف الكمية. هذه هي الفكرة التي تُبنى عليها فصول الكلفة المتقدمة الخمسة، مشروحة هنا بالعربية والإنجليزية.</p>
+  <div class="row"><a class="btn primary" href="#ch1">ابدأ من الفصل الأول</a><a class="btn" href="#quiz">اختبر نفسك</a></div></div>
+  <div class="fig"><svg id="pic" viewBox="0 0 600 350" direction="ltr" role="img" aria-label="رسم مستطيل الكلفة: الكمية أفقياً والسعر عمودياً"></svg>
+  <div class="sl"><label for="hq">الكمية الفعلية AQ: <b id="hqv"></b> كغم<input type="range" id="hq" min="6000" max="10000" step="20" value="9400"></label>
+  <label for="hp">السعر الفعلي AP: <b id="hpv"></b> د.ع<input type="range" id="hp" min="220" max="380" step="5" value="360"></label></div>
+  <div class="nums" id="hn" aria-live="polite"></div>
+  <div class="row" style="margin-top:12px"><button id="hb">أرقام مثال الكتاب (7,880 كغم و360)</button></div></div></div></section>
+  <section class="band g"><h2>الفصول الخمسة</h2><ol class="chs">${CH.map(c => `<li><a href="#ch${c.n}"><span class="big">${c.n}</span><span><h3>${c.ar}</h3><small dir="ltr" style="text-align:right">${c.en}</small></span><span class="pr"><small>${pct(c)}% من الدروس${best[c.n] != null ? ` · أفضل اختبار ${best[c.n]}%` : ''}</small><span class="bar" style="display:block"><i style="width:${pct(c)}%"></i></span></span></a></li>`).join('')}</ol></section>
+  <section class="band"><h2>أدوات تساعدك على الامتحان</h2><div class="go">
+  <div><h3>المختبر</h3><p>أدخل أرقام أي مسألة لترى الانحرافات وخطوات الحل والقيد المحاسبي، أو اطلب مسألة عشوائية.</p><a class="btn" href="#lab">افتح المختبر</a></div>
+  <div><h3>الاختبارات</h3><p>${CH.reduce((t, c) => t+c.tf.length+c.mc.length, 0)} سؤالاً من أسئلة الكتاب مع الترجمة وسبب الإجابة.</p><a class="btn" href="#quiz">ابدأ اختباراً</a></div>
+  <div><h3>البطاقات</h3><p>${CH.reduce((t, c) => t+c.terms.length, 0)} مصطلحاً إنجليزياً تحفظها بالتكرار.</p><a class="btn" href="#cards">راجع المصطلحات</a></div>
+  <div><h3>تصحيحات الكتاب</h3><p>أخطاء مطبعية وحسابية وجدناها أثناء إعادة حل الأمثلة.</p><a class="btn" href="#notes">اطلع عليها</a></div></div></section>`;
+  const q = $('#hq'), p = $('#hp');
+  const draw = () => {
+    const SQ = 8000, SP = 300, AQ = +q.value, AP = +p.value, r = Calc.direct({sq:SQ, sp:SP, aq:AQ, ap:AP});
+    const x0 = 50, y0 = 310, X = v => x0+v/10400*535, Y = v => y0-v/400*290;
+    const rect = (a, b, c, d, f, o='') => `<rect x="${X(Math.min(a,b))}" y="${Y(Math.max(c,d))}" width="${Math.abs(X(a)-X(b))}" height="${Math.abs(Y(c)-Y(d))}" fill="${f}" ${o}/>`;
+    const col = v => v >= 0 ? 'var(--good)' : 'var(--bad)';
+    const lab = (x, y, t, a='middle', w=600) => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="15" font-weight="${w}">${t}</text>`;
+    const pv = Math.abs(AP-SP) >= 25, qv = Math.abs(AQ-SQ) >= 900;
+    $('#pic').innerHTML = rect(0, SQ, 0, SP, 'var(--plane2)') + rect(0, AQ, SP, AP, col(r.price), 'fill-opacity=".85"') + rect(SQ, AQ, 0, SP, col(r.qty), 'fill-opacity=".85"')
+      + rect(0, SQ, 0, SP, 'none', 'stroke="var(--ink)" stroke-width="2.5"') + rect(0, AQ, 0, AP, 'none', 'stroke="var(--ink)" stroke-width="2" stroke-dasharray="7 5"')
+      + lab(X(3500), Y(135), 'الكلفة المعيارية 2,400,000')
+      + (pv ? `<text x="${X(3500)}" y="${Y((SP+AP)/2)+5}" text-anchor="middle" font-size="15" font-weight="700" style="fill:var(--bg)">انحراف السعر</text>` : '')
+      + (qv ? `<text transform="translate(${X((SQ+AQ)/2)+5} ${Y(150)}) rotate(-90)" text-anchor="middle" font-size="15" font-weight="700" style="fill:var(--bg)">انحراف الكمية</text>` : '')
+      + lab(44, Y(SP)+5, 'SP', 'end') + (Math.abs(AP-SP) >= 20 ? lab(44, Y(AP)+5, 'AP', 'end') : '') + lab(X(SQ), 330, 'SQ') + (Math.abs(AQ-SQ) >= 600 ? lab(X(AQ), 330, 'AQ') : '') + lab(X(3500), 332, 'الكمية', 'middle', 400);
+    $('#hqv').textContent = num(AQ); $('#hpv').textContent = num(AP);
+    $('#hn').innerHTML = [['السعر', r.price], ['الكمية', r.qty], ['الكلي', r.total]].map(([t, v]) => `<div>${t}<b class="${cls(v)}">${fu(v)}</b></div>`).join('');
+  };
+  q.oninput = p.oninput = draw; $('#hb').onclick = () => { q.value = 7880; p.value = 360; draw(); }; draw();
+}
+
+/* ---------- chapter ---------- */
+function chapter(n) {
+  const c = CH[n-1];
+  main.innerHTML = `<section class="band"><div><p>الفصل ${n} · صفحات الكتاب <bdi dir="ltr">${c.pages}</bdi></p><h1>${c.ar}</h1><p class="eh" dir="ltr" style="text-align:right">${c.en}</p><p class="idea">${c.idea}</p>
+  <ul class="goals">${c.goals.map(([e, a]) => `<li>${pair(e, a)}</li>`).join('')}</ul></div></section>
+  <section class="band" style="padding-top:0"><div class="study"><div class="toc">${c.sec.map((s, i) => `<button data-to="s${i}" class="${done[n+'-'+i] ? 'ok' : ''}">${s.ar}</button>`).join('')}<button class="x" data-to="ex">تمارين محلولة</button></div>
+  <div>${c.sec.map((s, i) => `<article id="s${i}"><h2>${s.ar}<span class="en">${s.en}</span></h2>${s.b.map(block).join('')}<button class="done" data-d="${i}" aria-pressed="${!!done[n+'-'+i]}"></button></article>`).join('')}
+  <article id="ex"><h2>تمارين محلولة<span class="en">Solved exercises</span></h2><p>حاول الحل على الورق أولاً ثم افتح الجواب. الأسئلة من الكتاب والحلول من إعداد هذا التطبيق.</p>
+  ${c.ex.map(([r, t, e, a, sol]) => `<div><details><summary><bdi>${r}</bdi>: ${t}</summary>${pair(e, a)}<details><summary>أظهر الحل</summary><div class="s">${sol.map(step).join('')}</div></details></details></div>`).join('')}</article>
+  <div class="row"><button class="primary" id="cq">اختبر نفسك في هذا الفصل</button>${n < 5 ? `<a class="btn" href="#ch${n+1}">الفصل التالي</a>` : ''}</div></div></div></section>`;
+  const label = b => b.textContent = b.getAttribute('aria-pressed') === 'true' ? 'مكتمل. اضغط للتراجع' : 'فهمت هذا الدرس';
+  $$('.done').forEach(b => { label(b); b.onclick = () => {
+    const k = n+'-'+b.dataset.d, on = !done[k]; if (on) done[k] = 1; else delete done[k];
+    store.set('done', done); b.setAttribute('aria-pressed', on); label(b); $(`.toc [data-to=s${b.dataset.d}]`).classList.toggle('ok', on); }; });
+  $$('.toc button').forEach(b => b.onclick = () => $('#'+b.dataset.to).scrollIntoView());
+  $('#cq').onclick = () => { store.set('qset', {ch:String(n), ty:'all', ct:'10', mode:'learn'}); location.hash = 'quiz'; };
+}
+
+/* ---------- quiz ---------- */
+const BANK = CH.flatMap(c => [
+  ...c.tf.map((q, i) => ({id:`${c.n}t${i}`, ch:c.n, ty:'tf', en:q[0], ar:q[1], o:['False · خطأ', 'True · صح'], a:q[2], why:q[3]})),
+  ...c.mc.map((q, i) => ({id:`${c.n}m${i}`, ch:c.n, ty:'mc', en:q[0], ar:q[1], o:q[2], a:q[3], why:q[4]}))]);
+function quiz() {
+  const s = store.get('qset', {ch:'0', ty:'all', ct:'10', mode:'learn'}), miss = store.get('miss', []);
+  const sel = (id, t, o) => `<label for="${id}">${t}<select id="${id}">${o.map(([v, x]) => `<option value="${v}" ${s[id] === v ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`;
+  main.innerHTML = `<section class="band"><div class="quiz" id="qz"><h1>الاختبارات</h1><p>الأسئلة من الكتاب. الكتاب لا يتضمن مفتاح إجابات، فالإجابات والتعليلات هنا من إعداد التطبيق ومراجعة حسابياً.</p>
+  <div class="set">${sel('ch', 'الفصل', [['0', 'كل الفصول'], ...CH.map(c => [String(c.n), 'الفصل '+c.n])])}${sel('ty', 'النوع', [['all', 'الكل'], ['tf', 'صح وخطأ'], ['mc', 'اختيار من متعدد']])}${sel('ct', 'عدد الأسئلة', [['5', '5'], ['10', '10'], ['20', '20'], ['999', 'كل المتاح']])}${sel('mode', 'الطريقة', [['learn', 'تعلّم: الجواب فوراً'], ['exam', 'امتحان: الجواب في النهاية']])}</div>
+  <div class="row"><button class="primary" id="qs">ابدأ الاختبار</button>${miss.length ? `<button id="qm">راجع أخطائي (${miss.length})</button>` : ''}</div></div></section>`;
+  $('#qs').onclick = () => {
+    const o = Object.fromEntries(['ch', 'ty', 'ct', 'mode'].map(k => [k, $('#'+k).value])); store.set('qset', o);
+    run(shuffle(BANK.filter(q => (o.ch === '0' || q.ch == o.ch) && (o.ty === 'all' || q.ty === o.ty))).slice(0, +o.ct), o.mode, o.ch);
+  };
+  if ($('#qm')) $('#qm').onclick = () => run(shuffle(BANK.filter(q => miss.includes(q.id))), 'learn', null);
+}
+function run(qs, mode, ch) {
+  const ans = []; let i = 0; const box = $('#qz');
+  const ask = () => {
+    const q = qs[i];
+    box.innerHTML = `<p>السؤال ${i+1} من ${qs.length} · الفصل ${q.ch}</p><div class="bar"><i style="width:${i/qs.length*100}%"></i></div>
+    <div style="margin-top:22px;font-size:20px;font-weight:500">${pair(q.en, q.ar)}</div>
+    <div class="opts">${(q.ty === 'tf' ? [1, 0] : q.o.map((_, k) => k)).map(k => `<button data-k="${k}"><b>${q.ty === 'tf' ? '' : 'ABCD'[k]}</b><bdi>${q.o[k]}</bdi></button>`).join('')}</div><div id="fb" aria-live="polite"></div>`;
+    $$('.opts button').forEach(b => b.onclick = () => {
+      const k = +b.dataset.k; ans[i] = k;
+      let m = store.get('miss', []).filter(x => x !== q.id); if (k !== q.a) m.push(q.id); store.set('miss', m);
+      if (mode === 'exam') return next();
+      $$('.opts button').forEach(x => { x.disabled = true; if (+x.dataset.k === q.a) x.classList.add('right'); else if (x === b) x.classList.add('wrong'); });
+      $('#fb').innerHTML = `<p style="margin-top:18px"><b>${k === q.a ? 'إجابة صحيحة.' : 'إجابة غير صحيحة.'}</b> <bdi>${q.why}</bdi></p><div class="row"><button class="primary" id="nx">${i+1 < qs.length ? 'السؤال التالي' : 'النتيجة'}</button></div>`;
+      $('#nx').onclick = next; $('#nx').focus();
+    });
+  };
+  const next = () => { i++; if (i < qs.length) ask(); else end(); };
+  const end = () => {
+    const ok = qs.filter((q, k) => ans[k] === q.a).length, p = Math.round(ok/qs.length*100);
+    if (ch && ch !== '0') { const b = store.get('best', {}); b[ch] = Math.max(b[ch] || 0, p); store.set('best', b); }
+    const bad = qs.map((q, k) => [q, ans[k]]).filter(([q, k]) => k !== q.a);
+    box.innerHTML = `<h1>${p}%</h1><p>${ok} إجابة صحيحة من ${qs.length}.</p><div class="row"><button class="primary" id="ag">اختبار جديد</button></div>
+    ${bad.length ? `<h2 style="margin:30px 0 8px">راجع هذه الأسئلة</h2>` + bad.map(([q, k]) => `<details open><summary>الفصل ${q.ch}</summary>${pair(q.en, q.ar)}<p>إجابتك: <bdi class="U">${q.o[k]}</bdi><br>الصحيح: <bdi class="F">${q.o[q.a]}</bdi><br><bdi>${q.why}</bdi></p></details>`).join('') : ''}`;
+    $('#ag').onclick = quiz; scrollTo(0, 0);
+  };
+  ask();
+}
+
+/* ---------- flashcards ---------- */
+function cards(ch = store.get('cch', 0)) {
+  const known = store.get('known', {}), pool = CH.filter(c => !ch || c.n === ch).flatMap(c => c.terms);
+  let deck = shuffle(pool.filter(t => !known[t[0]])), back = false;
+  main.innerHTML = `<section class="band"><div class="quiz"><h1>بطاقات المصطلحات</h1><div class="tabs scroll">${[0, 1, 2, 3, 4, 5].map(k => `<button data-c="${k}" aria-pressed="${k === ch}">${k ? 'الفصل '+k : 'الكل'}</button>`).join('')}</div><div id="fc"></div></div></section>`;
+  $$('[data-c]').forEach(b => b.onclick = () => { store.set('cch', +b.dataset.c); cards(+b.dataset.c); });
+  const show = () => {
+    const t = deck[0], k = pool.filter(t => known[t[0]]).length;
+    $('#fc').innerHTML = `<p>حفظت ${k} من ${pool.length}</p><div class="bar"><i style="width:${k/pool.length*100}%"></i></div>` + (t
+      ? `<button class="card ${back ? 'back' : ''}" id="fl"><bdi>${t[back ? 1 : 0]}</bdi><small>${back ? t[0] : 'اضغط لإظهار الترجمة'}</small></button><div class="row"><button class="primary" id="kn">أعرفه</button><button id="ag">كرره لاحقاً</button></div>`
+      : `<p style="margin-top:24px">أنهيت كل بطاقات هذه المجموعة.</p><div class="row"><button class="primary" id="rs">أعد من البداية</button></div>`);
+    if (!t) { $('#rs').onclick = () => { pool.forEach(t => delete known[t[0]]); store.set('known', known); cards(ch); }; return; }
+    $('#fl').onclick = () => { back = !back; show(); $('#fl').focus(); };
+    $('#kn').onclick = () => { known[t[0]] = 1; store.set('known', known); deck.shift(); back = false; show(); };
+    $('#ag').onclick = () => { deck.push(deck.shift()); back = false; show(); };
+  };
+  show();
+}
+
+/* ---------- lab ---------- */
+const res = rows => `<table class="num" dir="rtl"><thead><tr><th>الانحراف</th><th>القيمة</th></tr></thead><tbody>${rows.map(([t, v]) => `<tr><td>${t}</td><td class="${cls(v)}"><b>${fu(v)}</b></td></tr>`).join('')}</tbody></table>`;
+const st = a => `<div class="s">${a.map(x => `<div>${x}</div>`).join('')}</div>`;
+const side = (en, ar, v) => [`${en} (${v < 0 ? 'U' : 'F'})`, ar, v < 0 ? -v : 0, v > 0 ? v : 0];
+const byDr = r => [...r.filter(x => x[2] > .005), ...r.filter(x => x[3] > .005)];
+const directLab = labor => {
+  const L = labor ? {q:'SH', a:'AH', p:'SR', c:'AR', pn:'معدل الأجر', qn:'وقت العمل', pe:'Labor rate variance', qe:'Labor time variance', src:['Wages control', 'مراقبة الأجور']}
+    : {q:'SQ', a:'AQ', p:'SP', c:'AP', pn:'السعر', qn:'الكمية', pe:'Materials price variance', qe:'Materials quantity variance', src:['Materials inventory control', 'مراقبة مخزون المواد']};
+  return {
+    f: labor ? [['u', 'الإنتاج الفعلي', 'Units produced', 2000], ['s', 'الساعات المعيارية للوحدة', 'SH per unit', 2], ['sp', 'المعدل المعياري', 'SR', 70], ['aq', 'الساعات الفعلية', 'AH', 3900], ['ap', 'المعدل الفعلي', 'AR', 75]]
+      : [['u', 'الإنتاج الفعلي', 'Units produced', 4000], ['s', 'الكمية المعيارية للوحدة', 'SQ per unit', 2], ['sp', 'السعر المعياري', 'SP', 300], ['aq', 'الكمية المستخدمة', 'AQ used', 7880], ['ap', 'السعر الفعلي', 'AP', 360], ['buy', 'الكمية المشتراة (اختياري)', 'AQ purchased', 0]],
+    run: v => {
+      const sq = v.u*v.s, r = Calc.direct({...v, sq});
+      return tree(['Total', 'الكلي', r.total, [[labor ? 'Time' : 'Quantity', L.qn, r.qty], [labor ? 'Rate' : 'Price', L.pn, r.price]]])
+        + st([`${L.q} = ${num(v.u)} × ${num(v.s)} = ${num(sq)}`, `${L.pe} = (${num(v.sp)} − ${num(v.ap)}) × ${num(v.aq)} = ${fu(r.price)}`, `${L.qe} = (${num(sq)} − ${num(v.aq)}) × ${num(v.sp)} = ${fu(r.qty)}`,
+          `Total = ${num(sq*v.sp)} − ${num(v.aq*v.ap)} = ${fu(r.total)}`, ...(r.purchase ? [`Purchase price variance = (${num(v.sp)} − ${num(v.ap)}) × ${num(v.buy)} = ${fu(r.purchase)}`] : [])])
+        + journal('Single plan entry', labor ? 'قيد تحميل الأجور' : 'قيد الصرف عند نقطة الاستخدام', byDr([['Work-in-process inventory', 'الإنتاج تحت التشغيل', sq*v.sp, 0], side(L.qe, 'انحراف '+L.qn, r.qty), side(L.pe, 'انحراف '+L.pn, r.price), [...L.src, 0, v.aq*v.ap]]));
+    }
+  };
+};
+const LABS = {
+  mat: ['انحرافات المواد', directLab(false)],
+  lab: ['انحرافات الأجور', directLab(true)],
+  mix: ['المزج والعائد', {
+    f: [['u', 'الإنتاج الفعلي', 'Units produced', 4000], ...['A', 'B', 'C'].flatMap((x, i) => [['s'+i, 'الكمية المعيارية للوحدة '+x, 'SQ per unit', [1.2, .4, 0][i]], ['p'+i, 'السعر المعياري '+x, 'SP', [800, 900, 0][i]], ['q'+i, 'الكمية الفعلية '+x, 'AQ', [5200, 1300, 0][i]], ['c'+i, 'السعر الفعلي '+x, 'AP', [820, 970, 0][i]]])],
+    run: v => {
+      const it = [0, 1, 2].map(i => ({x:'ABC'[i], sq:v.u*v['s'+i], sp:v['p'+i], aq:v['q'+i], ap:v['c'+i]})).filter(i => i.sq || i.aq);
+      if (!it.some(i => i.sq) || !it.some(i => i.aq)) return '<p>أدخل كمية معيارية وكمية فعلية لمادة واحدة على الأقل.</p>';
+      const r = Calc.mix(it), p = x => num(x*100)+'%';
+      return tree(['Total', 'الكلي', r.total, [['Quantity', 'الكمية', r.qty, [['Mix', 'المزج', r.mix], ['Yield', 'العائد', r.yield]]], ['Price', 'السعر', r.price]]])
+        + table('التفاصيل', ['', 'SM %', 'AM %', 'Price', 'Quantity', 'Mix', 'Yield'], r.rows.map((o, i) => [it[i].x, p(o.sm), p(o.am), fu(o.price), fu(o.qty), fu(o.mix), fu(o.yield)]))
+        + '<p>للأجور: ضع الساعات بدل الكميات ومعدلات الأجر بدل الأسعار.</p>';
+    }}],
+  oh: ['التكاليف غير المباشرة', {
+    f: [['cap', 'الطاقة الطبيعية (ساعات)', 'Normal capacity', 2000], ['bv', 'المتغيرة المخططة', 'Budgeted variable', 200000], ['bf', 'الثابتة المخططة', 'Budgeted fixed', 100000], ['u', 'الإنتاج الفعلي', 'Units produced', 950], ['h', 'الساعات المعيارية للوحدة', 'SH per unit', 2], ['ah', 'الساعات الفعلية', 'AH', 2050], ['av', 'المتغيرة الفعلية', 'Actual variable', 210000], ['af', 'الثابتة الفعلية', 'Actual fixed', 105000]],
+    run: v => {
+      if (!v.cap) return '<p>أدخل الطاقة الطبيعية، فهي مقام المعدلات.</p>';
+      const sh = v.u*v.h, r = Calc.overhead({...v, sh});
+      return tree(['Total overhead', 'غ.م الكلي', r.total, [['Controllable', 'القابل للرقابة', r.control, [['Spending', 'الإنفاق', r.spend, [['Variable', 'المتغير', r.vspend], ['Fixed', 'الثابت', r.fspend]]], ['Efficiency', 'الكفاءة', r.eff]]], ['Volume', 'الحجم', r.volume]]])
+        + st([`Rates: variable ${num(r.vr)}, fixed ${num(r.fr)}, total ${num(r.tr)}`, `SH = ${num(v.u)} × ${num(v.h)} = ${num(sh)}`, `FBA standard hours = ${num(v.bf)} + ${num(sh)} × ${num(r.vr)} = ${num(r.fbs)}`, `FBA actual hours = ${num(v.bf)} + ${num(v.ah)} × ${num(r.vr)} = ${num(r.fba)}`, `Allocated = ${num(sh)} × ${num(r.tr)} = ${num(r.alloc)}`, `Actual = ${num(r.act)}`])
+        + journal('Closing overhead (two-variance)', 'إقفال غ.م بانحرافين', byDr([['Standard overhead allocated', 'غ.م المعيارية المحمّلة', r.alloc, 0], side('Controllable variance', 'الانحراف القابل للرقابة', r.control), side('Volume variance', 'انحراف الحجم', r.volume), ['Overhead costs control', 'مراقبة غ.م', 0, r.act]]));
+    }}],
+  inc: ['الكلية والمتغيرة', {
+    f: [['made', 'الوحدات المنتجة', 'Units produced', 1000], ['sold', 'الوحدات المباعة', 'Units sold', 800], ['price', 'سعر البيع', 'Selling price', 100], ['vc', 'الكلفة الصناعية المتغيرة للوحدة', 'Variable mfg. cost', 40], ['fmo', 'غ.م الثابتة', 'Fixed mfg. overhead', 20000], ['vm', 'تسويقية متغيرة للوحدة', 'Variable marketing', 5], ['fa', 'تسويقية وإدارية ثابتة', 'Fixed mkt. & admin.', 10000]],
+    run: v => {
+      if (!v.made || v.sold > v.made) return '<p>هذه الأداة تفترض عدم وجود مخزون أول المدة، فيجب ألا تزيد الوحدات المباعة على المنتجة.</p>';
+      const r = Calc.income(v), m = n => n < 0 ? `(${num(-n)})` : num(n), pc = v.sold*(v.vc+r.f), vc = v.sold*v.vc, vm = v.sold*v.vm, R = v.sold*v.price;
+      return table('التكاليف الكلية · Absorption', ['Detail · البيان', 'ID'], [['Revenue · الإيراد', m(R)], ['COGS · كلفة المبيعات', m(-pc)], ['<b>Gross margin · مجمل الربح</b>', m(R-pc)], ['Marketing and admin. · تسويقية وإدارية', m(-vm-v.fa)], ['<b>Operating income · الدخل</b>', `<b>${m(r.abs)}</b>`]])
+        + table('التكاليف المتغيرة · Variable', ['Detail · البيان', 'ID'], [['Revenue · الإيراد', m(R)], ['Variable costs · المتغيرة', m(-vc-vm)], ['<b>Contribution margin · هامش المساهمة</b>', m(R-vc-vm)], ['Fixed costs · الثابتة', m(-v.fmo-v.fa)], ['<b>Operating income · الدخل</b>', `<b>${m(r.vari)}</b>`]])
+        + st([`Fixed overhead per unit = ${num(v.fmo)} ÷ ${num(v.made)} = ${num(r.f)}`, `Difference = (${num(v.made)} − ${num(v.sold)}) × ${num(r.f)} = ${num(r.diff)}`]);
+    }}]
+};
+function lab(k = store.get('lab', 'mat')) {
+  store.set('lab', k);
+  main.innerHTML = `<section class="band"><div><h1>المختبر</h1><p>غيّر أي رقم وتتحدث النتائج فوراً. الأرقام الابتدائية من أمثلة الكتاب${k === 'inc' ? '، عدا هذه الأداة فأرقامها توضيحية' : ''}.</p>
+  <div class="tabs scroll">${Object.entries({...LABS, drill:['مسألة عشوائية']}).map(([i, l]) => `<button data-b="${i}" aria-pressed="${i === k}">${l[0]}</button>`).join('')}</div><div id="lb"></div></div></section>`;
+  $$('[data-b]').forEach(b => b.onclick = () => lab(b.dataset.b));
+  if (k === 'drill') return drill();
+  const L = LABS[k][1], saved = store.get('v.'+k, {});
+  $('#lb').innerHTML = `<div class="lab"><div><div class="fld">${L.f.map(([i, a, e, d]) => `<label for="${k}-${i}">${a}<small>${e}</small><input type="number" id="${k}-${i}" min="0" step="any" value="${saved[i] ?? d}"></label>`).join('')}</div><div class="row"><button id="rs">أرقام المثال</button></div></div><div class="out" id="out" aria-live="polite"></div></div>`;
+  const go = () => { const v = {}; L.f.forEach(([i]) => v[i] = Math.max(0, +$(`#${k}-${i}`).value || 0)); store.set('v.'+k, v); $('#out').innerHTML = L.run(v); };
+  $$('#lb input').forEach(i => i.oninput = go);
+  $('#rs').onclick = () => { store.set('v.'+k, {}); lab(k); }; go();
+}
+function drill() {
+  const R = (a, b, s=1) => a + s*(Math.random()*((b-a)/s+1)|0), kind = R(0, 2); let text, ans, sol;
+  if (kind < 2) {
+    const u = R(500, 5000, 100), s = R(2, 6), sp = R(10, 90, 5), ap = sp + (Math.random() < .5 ? -1 : 1)*R(1, 4), aq = u*s + (Math.random() < .5 ? -1 : 1)*R(50, 400, 50), r = Calc.direct({sq:u*s, sp, aq, ap});
+    const w = kind ? ['ساعات عمل', 'معدل', 'انحراف معدل الأجر LRV', 'انحراف الوقت LTV'] : ['كغم مواد', 'سعر', 'انحراف السعر MPV', 'انحراف الكمية MQV'];
+    text = `أنتجت شركة ${num(u)} وحدة. المعيار للوحدة ${s} ${w[0]} بـ${w[1]} معياري ${sp} د.ع. الفعلي ${num(aq)} بـ${w[1]} ${ap} د.ع.`;
+    ans = [[w[2], r.price], [w[3], r.qty], ['الانحراف الكلي', r.total]];
+    sol = [`(${sp} − ${ap}) × ${num(aq)} = ${fu(r.price)}`, `(${num(u*s)} − ${num(aq)}) × ${sp} = ${fu(r.qty)}`, `${num(u*s*sp)} − ${num(aq*ap)} = ${fu(r.total)}`];
+  } else {
+    const cap = R(2000, 9000, 1000), vr = R(2, 9), fr = R(2, 9), sh = cap + R(-5, 5)*100, ah = sh + R(-3, 3)*50, av = ah*vr + R(-9, 9)*100, af = cap*fr + R(-9, 9)*100, r = Calc.overhead({cap, bv:cap*vr, bf:cap*fr, sh, ah, av, af});
+    text = `الطاقة الطبيعية ${num(cap)} ساعة. المعدل المتغير ${vr} والثابت ${fr} د.ع للساعة. الساعات المعيارية ${num(sh)} والفعلية ${num(ah)}. غ.م الفعلية: متغيرة ${num(av)} وثابتة ${num(af)}. استخدم طريقة الانحرافات الثلاثة.`;
+    ans = [['الإنفاق', r.spend], ['الكفاءة', r.eff], ['الحجم', r.volume]];
+    sol = [`Budgeted fixed = ${num(cap)} × ${fr} = ${num(cap*fr)}`, `Spending = ${num(r.fba)} − ${num(r.act)} = ${fu(r.spend)}`, `Efficiency = ${num(r.fbs)} − ${num(r.fba)} = ${fu(r.eff)}`, `Volume = ${num(r.alloc)} − ${num(r.fbs)} = ${fu(r.volume)}`];
+  }
+  $('#lb').innerHTML = `<div class="quiz" style="margin:26px 0 0"><p style="font-size:20px">${text}</p><p style="margin-top:12px">اكتب قيمة كل انحراف واختر نوعه. إذا كان صفراً فاكتب 0.</p>
+  ${ans.map(([t], i) => `<div class="set"><label for="d${i}">${t}<input type="number" id="d${i}" min="0" step="any"></label><label for="k${i}">النوع<select id="k${i}"><option value="1">ملائم F</option><option value="-1">غير ملائم U</option></select></label><p id="r${i}" style="align-self:end" aria-live="polite"></p></div>`).join('')}
+  <div class="row"><button class="primary" id="ck">تحقق</button><button id="sw">أظهر الحل</button><button id="nw">مسألة أخرى</button></div><div id="so" style="margin-top:18px"></div></div>`;
+  $('#ck').onclick = () => ans.forEach(([, v], i) => {
+    const raw = $('#d'+i).value, x = Math.abs(+raw), ok = raw !== '' && Math.abs(x-Math.abs(v)) < .5 && (Math.abs(v) < .5 || $('#k'+i).value*v > 0);
+    $('#r'+i).innerHTML = raw === '' ? 'لم تُجب بعد' : ok ? '<b class="F">صحيح</b>' : Math.abs(x-Math.abs(v)) < .5 ? '<b class="U">القيمة صحيحة والنوع خطأ</b>' : '<b class="U">راجع الحساب</b>';
+  });
+  $('#sw').onclick = () => $('#so').innerHTML = st(sol);
+  $('#nw').onclick = drill;
+}
+
+/* ---------- glossary and corrections ---------- */
+function glossary() {
+  const all = CH.flatMap(c => c.terms.map(t => [...t, c.n])).sort((a, b) => a[0].localeCompare(b[0]));
+  main.innerHTML = `<section class="band"><div><h1>قاموس المصطلحات</h1><label for="gs" style="margin-top:18px;max-width:460px">ابحث بالعربية أو الإنجليزية<input type="search" id="gs"></label><p id="gc" style="margin-top:12px" aria-live="polite"></p><div class="gl" id="gl"></div></div></section>`;
+  const norm = s => s.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/[\u064B-\u0652]/g, '');
+  const go = () => { const q = norm($('#gs').value.trim()), r = all.filter(t => norm(t[0]+' '+t[1]).includes(q));
+    $('#gc').textContent = r.length ? `${r.length} مصطلحاً` : 'لا يوجد مصطلح مطابق. جرّب كلمة أقصر.';
+    $('#gl').innerHTML = r.map(t => `<div><span>${t[0]}</span><span>${t[1]}</span></div>`).join(''); };
+  $('#gs').oninput = go; go();
+}
+function notes() {
+  main.innerHTML = `<section class="band"><div style="max-width:900px;margin-inline:auto"><h1>تصحيحات على الكتاب</h1><p style="margin:14px 0 10px">أعدنا حساب أمثلة الشرح فوجدنا هذه الفروق. إذا اعتمد أستاذك رقماً مختلفاً فالتزم بما يقوله.</p>
+  ${CH.map(c => { const w = c.sec.flatMap(s => s.b.filter(b => b[0] === 'w').map(b => [s.ar, b[1]])); return w.length ? `<h2 style="margin-top:30px">الفصل ${c.n}</h2>` + w.map(([s, t]) => `<div style="border-bottom:1px solid var(--line);padding:14px 0"><h3>${s}</h3><p>${t}</p></div>`).join('') : ''; }).join('')}</div></section>`;
+}
+
+/* ---------- shell ---------- */
+const NAV = [['home', 'الرئيسة'], ...CH.map(c => ['ch'+c.n, 'الفصل '+c.n]), ['quiz', 'اختبارات'], ['cards', 'بطاقات'], ['lab', 'المختبر'], ['glossary', 'القاموس'], ['notes', 'تصحيحات']];
+$('#nav').innerHTML = NAV.map(([h, t]) => `<a href="#${h}">${t}</a>`).join('');
+const views = {home, quiz, cards:() => cards(), lab:() => lab(), glossary, notes};
+function route() {
+  let h = location.hash.slice(1); if (!NAV.some(n => n[0] === h)) h = 'home';
+  $$('#nav a').forEach(a => { if (a.hash === '#'+h) { a.setAttribute('aria-current', 'page'); $('#nav').scrollLeft += a.getBoundingClientRect().left - $('#nav').getBoundingClientRect().left - 40; } else a.removeAttribute('aria-current'); });
+  /^ch\d$/.test(h) ? chapter(+h[2]) : views[h](); scrollTo(0, 0);
+}
+const setLang = l => { document.body.dataset.lang = l; store.set('lang', l); $$('#lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === l)); };
+$$('#lang button').forEach(b => b.onclick = () => setLang(b.dataset.l));
+setLang(store.get('lang', 'both'));
+addEventListener('hashchange', () => { route(); main.focus({preventScroll:true}); });
+route();
+}
