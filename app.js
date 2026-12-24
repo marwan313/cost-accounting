@@ -42,19 +42,27 @@ let done = store.get('done', {});
 const pct = c => Math.round(c.sec.filter((_, i) => done[c.n+'-'+i]).length / c.sec.length * 100);
 
 /* ---------- home ---------- */
-function home() {
+const lesDone = store.get('lessons', {}), at = store.get('at', store.get('walk', 0) ? {mat:store.get('walk', 0)} : {});
+const nextLesson = () => LESSONS.find(l => at[l.id] && !lesDone[l.id]) || LESSONS.find(l => !lesDone[l.id]) || LESSONS[0];
+function book() {
   const best = store.get('best', {});
-  main.innerHTML = `<section class="band"><div class="hero"><div>
-  <h1>الانحراف مساحة يمكنك أن تراها</h1>
-  <p>حرّك السعر والكمية الفعليين وراقب كيف يتكوّن انحراف السعر وانحراف الكمية. هذه هي الفكرة التي تُبنى عليها فصول الكلفة المتقدمة الخمسة، مشروحة هنا بالعربية والإنجليزية.</p>
-  <div class="row"><a class="btn primary" href="#walk">ابدأ بالشرح المتسلسل</a><a class="btn" href="#ch1">الفصل الأول</a><a class="btn" href="#quiz">اختبر نفسك</a></div></div>
+  main.innerHTML = `<section class="band g"><h1>فصول الكتاب</h1><p style="margin:12px 0 24px">شرح الكتاب كاملاً بالعربية والإنجليزية، مع التمارين المحلولة والقوانين. ارجع إليها بعد الدروس.</p><ol class="chs">${CH.map(c => `<li><a href="#ch${c.n}"><span class="big">${c.n}</span><span><h3>${c.ar}</h3><small dir="ltr" style="text-align:right">${c.en}</small></span><span class="pr"><small>${pct(c)}% من الدروس${best[c.n] != null ? ` · أفضل اختبار ${best[c.n]}%` : ''}</small><span class="bar" style="display:block"><i style="width:${pct(c)}%"></i></span></span></a></li>`).join('')}</ol></section>`;
+}
+function home() {
+  const cur = nextLesson(), started = LESSONS.some(l => at[l.id]), all = LESSONS.filter(l => lesDone[l.id]).length;
+  const part = (n, t, p) => `<h2>${t}</h2><p class="pp">${p}</p><ol class="path">${LESSONS.map((l, i) => l.ch !== n ? '' : `<li><a href="#l-${l.id}" class="${lesDone[l.id] ? 'ok' : l === cur ? 'now' : ''}"><span class="big">${i+1}</span><span><h3>${l.t}</h3><small>${l.ex}</small></span><small>${lesDone[l.id] ? 'مكتمل' : at[l.id] ? `وصلت إلى الخطوة ${at[l.id]+1} من ${l.steps.length}` : steps(l.steps.length)}</small></a></li>`).join('')}</ol>`;
+  main.innerHTML = `<section class="band"><div class="wk"><h1>${started ? 'أكمل من حيث توقفت' : 'ابدأ من الدرس الأول'}</h1>
+  <p class="wt">الدروس مرتبة، وكل درس مثال واحد نحله خطوة خطوة. لا تنتقل إلى درس قبل أن تكمل الذي قبله.</p>
+  <a class="btn primary go1" href="#l-${cur.id}">الدرس ${LESSONS.indexOf(cur)+1}: ${cur.t}</a><p class="wf">أكملت ${all} من ${LESSONS.length} درساً</p></div></section>
+  <section class="band g"><div class="wk">${part(2, 'الفصل الثاني: كلفة الخطة', 'كيف نحسب ما يجب أن تكلفه الوحدة.')}${part(3, 'الفصل الثالث: انحرافات المواد والأجور', 'كيف نقارن الخطة بما حدث فعلاً.')}${part(4, 'الفصل الرابع: انحرافات التكاليف غير المباشرة', 'المعدلات أولاً، ثم أربع مجموعات من القوانين.')}
+  <h2>الفصلان الأول والخامس</h2><p class="pp">للقراءة من صفحة الفصل، وليس لهما دروس خطوة بخطوة بعد.</p><div class="row"><a class="btn" href="#ch1">الفصل الأول: ${CH[0].ar}</a><a class="btn" href="#ch5">الفصل الخامس: ${CH[4].ar}</a></div></div></section>
+  <section class="band"><div class="hero"><div><h2>شاهد الانحراف بعينك</h2><p>حرّك السعر والكمية الفعليين، وراقب كيف يتغير انحراف السعر وانحراف الكمية. افتحها بعد درس المواد.</p></div>
   <div class="fig"><svg id="pic" viewBox="0 0 600 350" direction="ltr" role="img" aria-label="رسم مستطيل الكلفة: الكمية أفقياً والسعر عمودياً"></svg>
   <div class="sl"><label for="hq">الكمية الفعلية AQ: <b id="hqv"></b> كغم<input type="range" id="hq" min="6000" max="10000" step="20" value="9400"></label>
   <label for="hp">السعر الفعلي AP: <b id="hpv"></b> د.ع<input type="range" id="hp" min="220" max="380" step="5" value="360"></label></div>
   <div class="nums" id="hn" aria-live="polite"></div>
   <div class="row" style="margin-top:12px"><button id="hb">أرقام مثال الكتاب (7,880 كغم و360)</button></div></div></div></section>
-  <section class="band g"><h2>الفصول الخمسة</h2><ol class="chs">${CH.map(c => `<li><a href="#ch${c.n}"><span class="big">${c.n}</span><span><h3>${c.ar}</h3><small dir="ltr" style="text-align:right">${c.en}</small></span><span class="pr"><small>${pct(c)}% من الدروس${best[c.n] != null ? ` · أفضل اختبار ${best[c.n]}%` : ''}</small><span class="bar" style="display:block"><i style="width:${pct(c)}%"></i></span></span></a></li>`).join('')}</ol></section>
-  <section class="band"><h2>أدوات تساعدك على الامتحان</h2><div class="go">
+  <section class="band g"><h2>بعد الدروس: تدرّب للامتحان</h2><div class="go">
   <div><h3>المختبر</h3><p>أدخل أرقام أي مسألة لترى الانحرافات وخطوات الحل والقيد المحاسبي، أو جد رقماً مجهولاً، أو اطلب مسألة عشوائية.</p><a class="btn" href="#lab">افتح المختبر</a></div>
   <div><h3>الاختبارات</h3><p>${CH.reduce((t, c) => t+c.tf.length+c.mc.length, 0)} سؤالاً من أسئلة الكتاب مع الترجمة وسبب الإجابة.</p><a class="btn" href="#quiz">ابدأ اختباراً</a></div>
   <div><h3>البطاقات</h3><p>${CH.reduce((t, c) => t+c.terms.length, 0)} مصطلحاً إنجليزياً تحفظها بالتكرار.</p><a class="btn" href="#cards">راجع المصطلحات</a></div>
@@ -305,30 +313,38 @@ function notes() {
 }
 
 /* ---------- step-by-step lesson ---------- */
-function walk() {
-  const S = WALK.steps; let i = Math.min(store.get('walk', 0), S.length-1);
+// keep sums left to right inside Arabic sentences
+const sums = t => t.replace(/\(?[\dA-Z][\w,.]*\)?(?: [FU]\b)?(?: [×÷−+=] \(?[\dA-Z][\w,.]*(?<![,.])\)?(?: [FU]\b)?)+/g, m => `<bdi dir="ltr">${m}</bdi>`);
+const steps = n => n < 11 ? `${n} خطوات` : `${n} خطوة`;
+function lesson(id) {
+  const n = LESSONS.findIndex(l => l.id === id), L = LESSONS[n], S = L.steps, nx = LESSONS[n+1];
+  let i = lesDone[id] ? 0 : Math.min(at[id] || 0, S.length-1);
+  const known = k => S.slice(0, k+1).reduce((r, s) => Array.isArray(s[3]) ? s[3] : s[3] ? [...r, ...s[3].split('|')] : r, []);
   const draw = () => {
-    const [t, p, big, known, q] = S[i]; store.set('walk', i);
-    main.innerHTML = `<section class="band"><div class="wk"><p class="wf">${WALK.title}. ${WALK.from}</p>
+    const [t, p, big, , q] = S[i], kn = known(i), last = i === S.length-1; at[id] = i; store.set('at', at);
+    main.innerHTML = `<section class="band"><div class="wk"><p class="wf"><a href="#home">الدروس</a> / الدرس ${n+1}: ${L.t} (${L.ex})</p>
     <div class="bar"><i style="width:${(i+1)/S.length*100}%"></i></div><p class="wf">الخطوة ${i+1} من ${S.length}</p>
-    <h1 tabindex="-1">${t}</h1><p class="wt">${p}</p>${big ? `<div class="wb" dir="ltr">${big}</div>` : ''}
-    ${q ? `<details><summary>${q[0]}</summary><p>${q[1]}</p></details>` : ''}
-    ${known.length ? `<div class="wn"><span>ما عرفناه حتى الآن</span>${known.map(k => `<bdi>${k}</bdi>`).join('')}</div>` : ''}
-    <div class="row">${i ? '<button id="wp">السابق</button>' : ''}${i < S.length-1 ? '<button class="primary" id="wx">التالي</button>' : '<button id="wr">أعد من البداية</button><a class="btn primary" href="#ch3">أكمل في الفصل الثالث</a>'}</div></div></section>`;
-    const go = n => () => { i = n; draw(); scrollTo(0, 0); $('.wk h1').focus({preventScroll:true}); };
-    if (i) $('#wp').onclick = go(i-1); const x = $('#wx'), r = $('#wr'); if (x) x.onclick = go(i+1); if (r) r.onclick = go(0);
+    <h1 tabindex="-1">${t}</h1><p class="wt">${sums(p)}</p>${big ? `<div class="wb" dir="${isAr(big) ? 'rtl' : 'ltr'}">${big}</div>` : ''}
+    ${q ? `<details><summary>${sums(q[0])}</summary><p>${sums(q[1])}</p></details>` : ''}
+    ${kn.length ? `<div class="wn"><span>ما عرفناه حتى الآن</span>${kn.map(k => `<bdi>${k}</bdi>`).join('')}</div>` : ''}
+    <div class="row">${i ? '<button id="wp">السابق</button>' : ''}<button class="primary" id="wx">${!last ? 'التالي' : nx ? 'أكملت. الدرس التالي: '+nx.t : 'أكملت كل الدروس'}</button></div>
+    ${last ? `<p class="wf"><button class="lk" id="wr">أعد الدرس من البداية</button> أو <a href="#ch${L.ch}">افتح تمارين الفصل ${L.ch}</a></p>` : ''}</div></section>`;
+    const go = k => () => { i = k; draw(); scrollTo(0, 0); $('.wk h1').focus({preventScroll:true}); };
+    if (i) $('#wp').onclick = go(i-1); if (last) $('#wr').onclick = go(0);
+    $('#wx').onclick = last ? () => { lesDone[id] = 1; store.set('lessons', lesDone); location.hash = nx ? 'l-'+nx.id : 'home'; } : go(i+1);
   };
   draw();
 }
 
 /* ---------- shell ---------- */
-const NAV = [['home', 'الرئيسة'], ['walk', 'شرح متسلسل'], ...CH.map(c => ['ch'+c.n, 'الفصل '+c.n]), ['quiz', 'اختبارات'], ['cards', 'بطاقات'], ['lab', 'المختبر'], ['glossary', 'القاموس'], ['notes', 'تصحيحات']];
+const NAV = [['home', 'الدروس'], ['book', 'فصول الكتاب'], ['quiz', 'اختبارات'], ['lab', 'المختبر'], ['cards', 'بطاقات'], ['glossary', 'القاموس'], ['notes', 'تصحيحات']];
 $('#nav').innerHTML = NAV.map(([h, t]) => `<a href="#${h}">${t}</a>`).join('');
-const views = {home, walk, quiz, cards:() => cards(), lab:() => lab(), glossary, notes};
+const views = {home, book, walk:() => lesson(nextLesson().id), quiz, cards:() => cards(), lab:() => lab(), glossary, notes};
 function route() {
-  let h = location.hash.slice(1); if (!NAV.some(n => n[0] === h)) h = 'home';
-  $$('#nav a').forEach(a => { if (a.hash === '#'+h) { a.setAttribute('aria-current', 'page'); $('#nav').scrollLeft += a.getBoundingClientRect().left - $('#nav').getBoundingClientRect().left - 40; } else a.removeAttribute('aria-current'); });
-  /^ch\d$/.test(h) ? chapter(+h[2]) : views[h](); scrollTo(0, 0);
+  let h = location.hash.slice(1); const les = LESSONS.find(l => 'l-'+l.id === h); if (!les && !views[h] && !/^ch[1-5]$/.test(h)) h = 'home';
+  const tab = les || h === 'walk' ? 'home' : /^ch/.test(h) ? 'book' : h;
+  $$('#nav a').forEach(a => { if (a.hash === '#'+tab) { a.setAttribute('aria-current', 'page'); $('#nav').scrollLeft += a.getBoundingClientRect().left - $('#nav').getBoundingClientRect().left - 40; } else a.removeAttribute('aria-current'); });
+  les ? lesson(les.id) : /^ch\d$/.test(h) ? chapter(+h[2]) : views[h](); scrollTo(0, 0);
 }
 const setLang = l => { document.body.dataset.lang = l; store.set('lang', l); $$('#lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === l)); };
 $$('#lang button').forEach(b => b.onclick = () => setLang(b.dataset.l));
