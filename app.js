@@ -315,17 +315,19 @@ function notes() {
 /* ---------- step-by-step lesson ---------- */
 // keep sums left to right inside Arabic sentences
 const sums = t => t.replace(/\(?[\dA-Z][\w,.]*\)?(?: [FU]\b)?(?: [×÷−+=] \(?[\dA-Z][\w,.]*(?<![,.])\)?(?: [FU]\b)?)+/g, m => `<bdi dir="ltr">${m}</bdi>`);
+const enLaw = t => t ? t.split('|').map(x => `<span class="el" dir="ltr"><b>Law:</b> ${x}</span>`).join('') : '';
+const answer = t => t.split('<br>').map(l => { const [a, w] = l.split('[['); return `<div class="al">${sums(a)}${w ? enLaw(w.replace(']]', '')) : ''}</div>`; }).join('');
 const steps = n => n < 11 ? `${n} خطوات` : `${n} خطوة`;
 function lesson(id) {
   const n = LESSONS.findIndex(l => l.id === id), L = LESSONS[n], S = L.steps, nx = LESSONS[n+1];
   let i = lesDone[id] ? 0 : Math.min(at[id] || 0, S.length-1);
   const known = k => S.slice(0, k+1).reduce((r, s) => Array.isArray(s[3]) ? s[3] : s[3] ? [...r, ...s[3].split('|')] : r, []);
   const draw = () => {
-    const [t, p, big, , q] = S[i], kn = known(i), last = i === S.length-1; at[id] = i; store.set('at', at);
+    const [t, p, big, , q, law] = S[i], kn = known(i), last = i === S.length-1; at[id] = i; store.set('at', at);
     main.innerHTML = `<section class="band"><div class="wk"><p class="wf"><a href="#home">الدروس</a> / الدرس ${n+1}: ${L.t} (${L.ex})</p>
     <div class="bar"><i style="width:${(i+1)/S.length*100}%"></i></div><p class="wf">الخطوة ${i+1} من ${S.length}</p>
-    <h1 tabindex="-1">${t}</h1><p class="wt">${sums(p)}</p>${big ? `<div class="wb" dir="${isAr(big) ? 'rtl' : 'ltr'}">${big}</div>` : ''}
-    ${q ? `<details><summary>${sums(q[0])}</summary><p>${sums(q[1])}</p></details>` : ''}
+    <h1 tabindex="-1">${t}</h1><p class="wt">${sums(p)}</p>${big ? `<div class="wb" dir="${isAr(big) ? 'rtl' : 'ltr'}">${big}</div>` : ''}${law ? `<div class="lw">${enLaw(law)}</div>` : ''}
+    ${q ? `<details><summary>${sums(q[0])}</summary>${answer(q[1])}</details>` : ''}
     ${kn.length ? `<div class="wn"><span>ما عرفناه حتى الآن</span>${kn.map(k => `<bdi>${k}</bdi>`).join('')}</div>` : ''}
     <div class="row">${i ? '<button id="wp">السابق</button>' : ''}<button class="primary" id="wx">${!last ? 'التالي' : nx ? 'أكملت. الدرس التالي: '+nx.t : 'أكملت كل الدروس'}</button></div>
     ${last ? `<p class="wf"><button class="lk" id="wr">أعد الدرس من البداية</button> أو <a href="#ch${L.ch}">افتح تمارين الفصل ${L.ch}</a></p>` : ''}</div></section>`;
