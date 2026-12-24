@@ -54,7 +54,7 @@ function home() {
   <div class="row" style="margin-top:12px"><button id="hb">أرقام مثال الكتاب (7,880 كغم و360)</button></div></div></div></section>
   <section class="band g"><h2>الفصول الخمسة</h2><ol class="chs">${CH.map(c => `<li><a href="#ch${c.n}"><span class="big">${c.n}</span><span><h3>${c.ar}</h3><small dir="ltr" style="text-align:right">${c.en}</small></span><span class="pr"><small>${pct(c)}% من الدروس${best[c.n] != null ? ` · أفضل اختبار ${best[c.n]}%` : ''}</small><span class="bar" style="display:block"><i style="width:${pct(c)}%"></i></span></span></a></li>`).join('')}</ol></section>
   <section class="band"><h2>أدوات تساعدك على الامتحان</h2><div class="go">
-  <div><h3>المختبر</h3><p>أدخل أرقام أي مسألة لترى الانحرافات وخطوات الحل والقيد المحاسبي، أو اطلب مسألة عشوائية.</p><a class="btn" href="#lab">افتح المختبر</a></div>
+  <div><h3>المختبر</h3><p>أدخل أرقام أي مسألة لترى الانحرافات وخطوات الحل والقيد المحاسبي، أو جد رقماً مجهولاً، أو اطلب مسألة عشوائية.</p><a class="btn" href="#lab">افتح المختبر</a></div>
   <div><h3>الاختبارات</h3><p>${CH.reduce((t, c) => t+c.tf.length+c.mc.length, 0)} سؤالاً من أسئلة الكتاب مع الترجمة وسبب الإجابة.</p><a class="btn" href="#quiz">ابدأ اختباراً</a></div>
   <div><h3>البطاقات</h3><p>${CH.reduce((t, c) => t+c.terms.length, 0)} مصطلحاً إنجليزياً تحفظها بالتكرار.</p><a class="btn" href="#cards">راجع المصطلحات</a></div>
   <div><h3>تصحيحات الكتاب</h3><p>أخطاء مطبعية وحسابية وجدناها أثناء إعادة حل الأمثلة.</p><a class="btn" href="#notes">اطلع عليها</a></div></div></section>`;
@@ -83,8 +83,9 @@ function chapter(n) {
   const c = CH[n-1];
   main.innerHTML = `<section class="band"><div><p>الفصل ${n} · صفحات الكتاب <bdi dir="ltr">${c.pages}</bdi></p><h1>${c.ar}</h1><p class="eh" dir="ltr" style="text-align:right">${c.en}</p><p class="idea">${c.idea}</p>
   <ul class="goals">${c.goals.map(([e, a]) => `<li>${pair(e, a)}</li>`).join('')}</ul></div></section>
-  <section class="band" style="padding-top:0"><div class="study"><div class="toc">${c.sec.map((s, i) => `<button data-to="s${i}" class="${done[n+'-'+i] ? 'ok' : ''}">${s.ar}</button>`).join('')}<button class="x" data-to="ex">تمارين محلولة</button></div>
+  <section class="band" style="padding-top:0"><div class="study"><div class="toc">${c.sec.map((s, i) => `<button data-to="s${i}" class="${done[n+'-'+i] ? 'ok' : ''}">${s.ar}</button>`).join('')}<button class="x" data-to="laws">القوانين وإيجاد المجهول</button><button class="x" data-to="ex">تمارين محلولة</button></div>
   <div>${c.sec.map((s, i) => `<article id="s${i}"><h2>${s.ar}<span class="en">${s.en}</span></h2>${s.b.map(block).join('')}<button class="done" data-d="${i}" aria-pressed="${!!done[n+'-'+i]}"></button></article>`).join('')}
+  <article id="laws"><h2>القوانين وإيجاد المجهول<span class="en">Formulas and finding unknowns</span></h2>${n === 1 ? '<p>هذا الفصل نظري في معظمه، وقوانينه قليلة.</p>' : ''}<div id="lw"></div></article>
   <article id="ex"><h2>تمارين محلولة<span class="en">Solved exercises</span></h2><p>حاول الحل على الورق أولاً ثم افتح الجواب. الأسئلة من الكتاب والحلول من إعداد هذا التطبيق.</p>
   ${c.ex.map(([r, t, e, a, sol]) => `<div><details><summary><bdi>${r}</bdi>: ${t}</summary>${pair(e, a)}<details><summary>أظهر الحل</summary><div class="s">${sol.map(step).join('')}</div></details></details></div>`).join('')}</article>
   <div class="row"><button class="primary" id="cq">اختبر نفسك في هذا الفصل</button>${n < 5 ? `<a class="btn" href="#ch${n+1}">الفصل التالي</a>` : ''}</div></div></div></section>`;
@@ -93,7 +94,45 @@ function chapter(n) {
     const k = n+'-'+b.dataset.d, on = !done[k]; if (on) done[k] = 1; else delete done[k];
     store.set('done', done); b.setAttribute('aria-pressed', on); label(b); $(`.toc [data-to=s${b.dataset.d}]`).classList.toggle('ok', on); }; });
   $$('.toc button').forEach(b => b.onclick = () => $('#'+b.dataset.to).scrollIntoView());
+  lawBox($('#lw'), LAWS.filter(m => m.ch === n));
   $('#cq').onclick = () => { store.set('qset', {ch:String(n), ty:'all', ct:'10', mode:'learn'}); location.hash = 'quiz'; };
+}
+
+/* ---------- laws and unknowns ---------- */
+const n4 = v => Math.abs(v) < 10 ? (Math.round(v*1e4)/1e4).toLocaleString('en-US', {maximumFractionDigits:4}) : num(v);
+const sym = f => f.replace(/([+-] )([A-Z]+ \/ (?:[A-Z]+|\([^)]*\)))/g, '$1($2)').replace(/\*/g, '×').replace(/\//g, '÷').replace(/-/g, '−');
+const words = (f, m) => sym(f).replace(/[A-Z]+/g, x => m.v[x][0].replace(/ \(مثل.*\)/, ''));
+const val = (m, x, v) => m.v[x][1] ? fu(v) : n4(v);
+function lawBox(box, models, pick = 0) {
+  const m = models[pick], keys = Object.keys(m.v);
+  box.innerHTML = `${models.length > 1 ? `<div class="tabs scroll">${models.map((x, i) => `<button data-m="${i}" aria-pressed="${i === pick}">${x.ar}</button>`).join('')}</div>` : ''}
+  <p style="margin:16px 0 8px">اضغط على أي قانون لترى صيغته عندما يكون المجهول رقماً آخر فيه.</p>
+  <div class="laws">${m.r.map(([t, fs, x]) => `<details><summary>${t}${x ? ' <small>(علاقة مساعدة من التطبيق)</small>' : ''}<span class="lf" dir="ltr">${sym(fs[0])}</span></summary><p>${words(fs[0], m)}</p>${fs.slice(1).map(f => `<div class="un"><span>إذا كان المجهول <b>${m.v[f.split(' = ')[0]][0]}</b></span><span class="lf" dir="ltr">${sym(f)}</span></div>`).join('')}</details>`).join('')}</div>
+  <h3 style="margin-top:32px">جد المجهول خطوة بخطوة</h3>
+  <p style="margin-top:6px">اكتب ما أعطاك السؤال واترك الباقي فارغاً، ثم اختر المطلوب. إذا احتاج القانون رقماً ناقصاً، تجده الأداة من قانون آخر أولاً.${keys.some(k => m.v[k][1]) ? ' مع كل انحراف حدد: ملائم F أو غير ملائم U.' : ''}</p>${m.n ? `<div class="note" style="margin-top:14px">${m.n}</div>` : ''}
+  <div class="ask"><p>${m.ex.t}</p><button id="sx">جرّب هذا المثال</button></div>
+  <div class="fld" style="margin-top:18px">${keys.map(k => `<div><label for="u-${k}">${m.v[k][0]}<small>${k}</small></label><div class="vf"><input type="number" id="u-${k}" step="any" placeholder="؟">${m.v[k][1] ? `<select id="s-${k}" aria-label="نوع ${m.v[k][0]}"><option value="1">F</option><option value="-1">U</option></select>` : ''}</div></div>`).join('')}</div>
+  <div class="set"><label for="uw">المطلوب<select id="uw"><option value="">كل ما يمكن إيجاده</option>${keys.map(k => `<option value="${k}">${m.v[k][0]} (${k})</option>`).join('')}</select></label></div>
+  <div class="row"><button class="primary" id="ug">جد المجهول</button><button id="uc">امسح الأرقام</button></div><div id="uo" class="out" aria-live="polite" style="margin-top:22px"></div>`;
+  const q = s => $(s, box), name = x => `${m.v[x][0]} <bdi>(${x})</bdi>`;
+  const read = () => { const g = {}; keys.forEach(k => { const v = q('#u-'+k).value; if (v !== '') g[k] = m.v[k][1] ? Math.abs(+v)*q('#s-'+k).value : +v; }); return g; };
+  const go = () => {
+    const g = read(), w = q('#uw').value, o = q('#uo');
+    if (!Object.keys(g).length) return o.innerHTML = '<p>اكتب رقماً واحداً على الأقل من معطيات السؤال.</p>';
+    if (w && w in g) return o.innerHTML = `<p>كتبت قيمة ${name(w)} ضمن المعطيات. امسحها إذا كانت هي المجهول.</p>`;
+    const r = Solve.run(m, g, w);
+    const warn = r.bad.length ? `<div class="note w"><strong>راجع الأرقام</strong> المعطيات لا تتفق مع قانون: ${r.bad.map(i => m.r[i][0]).join('، ')}. تأكد من الأرقام ومن نوع الانحراف F أو U.</div>` : '';
+    if (w && !(w in r.k)) {
+      const c = r.miss.filter(x => x.no.length);
+      return o.innerHTML = warn + `<p><b>المعطيات لا تكفي لإيجاد ${name(w)}.</b> ${c.length ? 'تحتاج أحد هذه الطرق:' : 'القسمة هنا على صفر، فلا توجد قيمة واحدة للمجهول.'}</p>` + c.slice(0, 3).map(x => `<div class="un"><span>من قانون ${m.r[x.li][0]}، ينقصك: <b>${x.no.map(name).join('، ')}</b></span><span class="lf" dir="ltr">${sym(x.f)}</span></div>`).join('');
+    }
+    if (!r.steps.length) return o.innerHTML = warn + '<p>لا يمكن استخراج رقم جديد من هذه المعطيات. أضف رقماً آخر من السؤال.</p>';
+    o.innerHTML = warn + `<ol class="chain">${r.steps.map(s => `<li><b>نجد ${name(s.x)}</b> من قانون ${m.r[s.li][0]}<div class="s"><div>${s.x} = ${sym(s.e)}</div><div>${s.x} = ${sym(s.e).replace(/[A-Z]+/g, x => r.k[x] < 0 ? `(−${n4(-r.k[x])})` : n4(r.k[x]))}</div><div><b class="${m.v[s.x][1] ? cls(s.v) : ''}">${s.x} = ${val(m, s.x, s.v)}</b></div></div></li>`).join('')}</ol>` + (w ? `<p class="idea">الجواب: ${m.v[w][0]} = <bdi dir="ltr">${val(m, w, r.k[w])}</bdi></p>` : '');
+  };
+  const fill = g => keys.forEach(k => { q('#u-'+k).value = k in g ? (m.v[k][1] ? Math.abs(g[k]) : g[k]) : ''; if (m.v[k][1]) q('#s-'+k).value = g[k] < 0 ? -1 : 1; });
+  $$('[data-m]', box).forEach(b => b.onclick = () => lawBox(box, models, +b.dataset.m));
+  q('#ug').onclick = go; q('#uc').onclick = () => { fill({}); q('#uw').value = ''; q('#uo').innerHTML = ''; };
+  q('#sx').onclick = () => { fill(m.ex.g); q('#uw').value = m.ex.w; go(); q('#uo').scrollIntoView({block:'nearest'}); };
 }
 
 /* ---------- quiz ---------- */
@@ -214,9 +253,10 @@ const LABS = {
 function lab(k = store.get('lab', 'mat')) {
   store.set('lab', k);
   main.innerHTML = `<section class="band"><div><h1>المختبر</h1><p>غيّر أي رقم وتتحدث النتائج فوراً. الأرقام الابتدائية من أمثلة الكتاب${k === 'inc' ? '، عدا هذه الأداة فأرقامها توضيحية' : ''}.</p>
-  <div class="tabs scroll">${Object.entries({...LABS, drill:['مسألة عشوائية']}).map(([i, l]) => `<button data-b="${i}" aria-pressed="${i === k}">${l[0]}</button>`).join('')}</div><div id="lb"></div></div></section>`;
+  <div class="tabs scroll">${Object.entries({...LABS, find:['إيجاد المجهول'], drill:['مسألة عشوائية']}).map(([i, l]) => `<button data-b="${i}" aria-pressed="${i === k}">${l[0]}</button>`).join('')}</div><div id="lb"></div></div></section>`;
   $$('[data-b]').forEach(b => b.onclick = () => lab(b.dataset.b));
   if (k === 'drill') return drill();
+  if (k === 'find') return lawBox($('#lb'), LAWS);
   const L = LABS[k][1], saved = store.get('v.'+k, {});
   $('#lb').innerHTML = `<div class="lab"><div><div class="fld">${L.f.map(([i, a, e, d]) => `<label for="${k}-${i}">${a}<small>${e}</small><input type="number" id="${k}-${i}" min="0" step="any" value="${saved[i] ?? d}"></label>`).join('')}</div><div class="row"><button id="rs">أرقام المثال</button></div></div><div class="out" id="out" aria-live="polite"></div></div>`;
   const go = () => { const v = {}; L.f.forEach(([i]) => v[i] = Math.max(0, +$(`#${k}-${i}`).value || 0)); store.set('v.'+k, v); $('#out').innerHTML = L.run(v); };

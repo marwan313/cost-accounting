@@ -100,3 +100,13 @@ input[type=number]{direction:ltr;text-align:left}
 body[data-lang=ar] .flow .en,body[data-lang=en] .flow .ar,body[data-lang=ar] article h2 .en{display:none}
 .sl input{direction:ltr}
 @media(max-width:600px){.fig svg text{font-size:21px}}
+/* laws */
+.laws{border-bottom:1px solid var(--line)}.laws summary{min-height:44px}.laws small{font-weight:400;color:var(--soft)}
+.lf{display:block;text-align:left;font-weight:600;overflow-wrap:anywhere}
+.un{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 18px;background:var(--plane);padding:10px 14px}
+#lw .un+.un,#lb .un+.un{margin-top:6px}
+.ask{background:var(--plane);padding:16px 18px;margin-top:16px;display:grid;gap:12px;justify-items:start}
+.vf{display:flex;gap:6px}.vf select{width:70px;flex:none;padding:6px}
+.chain{padding-inline-start:26px;display:grid;gap:18px;margin:0}.chain .s{margin-top:8px}
+@media(max-width:600px){.un{grid-template-columns:minmax(0,1fr)}}
+#lw .fld,#lb>.fld{grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr))}@media(max-width:600px){#lw .fld,#lb>.fld{grid-template-columns:repeat(2,minmax(0,1fr))}.vf select{width:58px}.vf input{padding:6px 8px}}
