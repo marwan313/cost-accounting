@@ -132,3 +132,5 @@ body[data-lang=ar] .flow .en,body[data-lang=en] .flow .ar,body[data-lang=ar] art
 /* English law under each operation */
 .el{display:block;text-align:left;font-size:17px;line-height:1.5;overflow-wrap:anywhere}.wk>.wb+.lw{margin-top:0;border:1.5px solid var(--hi);border-top:0;padding:10px 14px}.el+.el{margin-top:6px}
 .al{margin-top:14px}.al .el{font-size:15px;color:var(--soft);margin-top:2px}
+/* full question in both languages */
+.qb{display:grid;gap:14px;border:1.5px solid var(--ink);padding:16px 18px}.qb>div+div{border-top:1px solid var(--line);padding-top:14px}.qb p{margin-top:6px;font-size:17px;line-height:1.75}.qb [dir=ltr]{text-align:left}.wk .qd .qb{border:0;padding:12px 0 0}
