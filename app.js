@@ -102,7 +102,7 @@ function chapter(n) {
   <ul class="goals">${c.goals.map(([e, a]) => `<li>${pair(e, a)}</li>`).join('')}</ul></div></section>
   <section class="band" style="padding-top:0"><div class="study"><div class="toc">${c.sec.map((s, i) => `<button data-to="s${i}" class="${done[n+'-'+i] ? 'ok' : ''}">${s.ar}</button>`).join('')}<button class="x" data-to="laws">القوانين وإيجاد المجهول</button><button class="x" data-to="ex">تمارين محلولة</button></div>
   <div>${c.sec.map((s, i) => `<article id="s${i}"><h2>${s.ar}<span class="en">${s.en}</span></h2>${s.b.map(block).join('')}<button class="done" data-d="${i}" aria-pressed="${!!done[n+'-'+i]}"></button></article>`).join('')}
-  <article id="laws"><h2>القوانين وإيجاد المجهول<span class="en">Formulas and finding unknowns</span></h2>${n === 1 ? '<p>هذا الفصل نظري في معظمه، وقوانينه قليلة.</p>' : ''}<div id="lw"></div></article>
+  <article id="laws"><h2>القوانين وإيجاد المجهول<span class="en">Formulas and finding unknowns</span></h2>${n === 1 ? '<p>هذا الفصل نظري في معظمه، وقوانينه قليلة.</p>' : ''}<div>${sheet(n)}</div><p><a class="btn" href="#law">افتح ورقة القوانين للطباعة</a></p><h3>أدوات القوانين: جد المجهول</h3><div id="lw"></div></article>
   <article id="ex"><h2>تمارين محلولة<span class="en">Solved exercises</span></h2><p>حاول الحل على الورق أولاً ثم افتح الجواب. الأسئلة من الكتاب والحلول من إعداد هذا التطبيق.</p>
   ${c.ex.map(([r, t, e, a, sol], x) => `<div><details><summary><bdi>${r}</bdi>: ${t}</summary>${pair(e, a)}${c.tips && c.tips[r] ? `<p class="hint"><b>كيف تقرأ السؤال:</b> ${c.tips[r]}</p>` : ''}${sol.some(s => Array.isArray(s) && work(s[0])) ? playBtn(x) : ''}<details><summary>أظهر الحل</summary><div class="exs">${solve(sol)}</div></details></details></div>`).join('')}</article>
   <div class="row"><button class="primary" id="cq">اختبر نفسك في هذا الفصل</button>${n < 5 ? `<a class="btn" href="#ch${n+1}">الفصل التالي</a>` : ''}</div></div></div></section>`;
@@ -112,8 +112,24 @@ function chapter(n) {
     store.set('done', done); b.setAttribute('aria-pressed', on); label(b); $(`.toc [data-to=s${b.dataset.d}]`).classList.toggle('ok', on); }; });
   $$('.mb').forEach(b => player(b, c.ex[b.dataset.x][4]));
   $$('.toc button').forEach(b => b.onclick = () => $('#'+b.dataset.to).scrollIntoView());
+  $('#laws a').onclick = () => store.set('sheet', n);
   lawBox($('#lw'), LAWS.filter(m => m.ch === n));
   $('#cq').onclick = () => { store.set('qset', {ch:String(n), ty:'all', ct:'10', mode:'learn'}); location.hash = 'quiz'; };
+}
+
+/* ---------- law sheet ---------- */
+const sheet = n => SHEET[n].map(([t, laws]) => `<section class="sg"><h3>${t}</h3>${laws.map(([e, a, x]) => { const [k, v] = e.split(' = '); return `<div class="sw"><p dir="ltr" lang="en"><b>${k}</b> = ${v}</p><p>${a}</p>${x ? `<small>${sums(x)}</small>` : ''}</div>`; }).join('')}</section>`).join('')
+  +(n === 5 ? '<p class="hint">الانحرافات نفسها تُحسب بقوانين الفصلين الثالث والرابع.</p>' : '');
+function law() {
+  let n = store.get('sheet', 2);
+  const draw = () => {
+    main.innerHTML = `<section class="band"><div class="wk"><h1>قوانين كل فصل</h1><p class="wt np">كل قانون بالإنجليزية وتحته معناه بالعربية. ومع كل انحراف: متى يكون ملائماً F ومتى يكون غير ملائم U.</p>
+    <div class="tabs scroll np">${CH.map((c, i) => `<button data-n="${i+1}" aria-pressed="${i+1 === n}">الفصل ${i+1}</button>`).join('')}</div>
+    <h2>الفصل ${n}: ${CH[n-1].ar}</h2><div>${sheet(n)}</div><div class="row np"><button class="primary" id="pr">اطبع قوانين هذا الفصل</button><a class="btn" href="#ch${n}">افتح الفصل وتمارينه</a></div></div></section>`;
+    $$('.tabs button').forEach(b => b.onclick = () => { n = +b.dataset.n; store.set('sheet', n); draw(); });
+    $('#pr').onclick = () => print();
+  };
+  draw();
 }
 
 /* ---------- laws and unknowns ---------- */
@@ -379,9 +395,9 @@ function lesson(id) {
 }
 
 /* ---------- shell ---------- */
-const NAV = [['home', 'الدروس'], ['book', 'فصول الكتاب'], ['quiz', 'اختبارات'], ['lab', 'المختبر'], ['cards', 'بطاقات'], ['glossary', 'القاموس'], ['notes', 'تصحيحات']];
+const NAV = [['home', 'الدروس'], ['book', 'فصول الكتاب'], ['law', 'القوانين'], ['quiz', 'اختبارات'], ['lab', 'المختبر'], ['cards', 'بطاقات'], ['glossary', 'القاموس'], ['notes', 'تصحيحات']];
 $('#nav').innerHTML = NAV.map(([h, t]) => `<a href="#${h}">${t}</a>`).join('');
-const views = {home, book, walk:() => lesson(nextLesson().id), quiz, cards:() => cards(), lab:() => lab(), glossary, notes};
+const views = {home, book, law, walk:() => lesson(nextLesson().id), quiz, cards:() => cards(), lab:() => lab(), glossary, notes};
 function route() {
   let h = location.hash.slice(1); const les = LESSONS.find(l => 'l-'+l.id === h); if (!les && !views[h] && !/^ch[1-5]$/.test(h)) h = 'home';
   const tab = les || h === 'walk' ? 'home' : /^ch/.test(h) ? 'book' : h;
