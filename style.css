@@ -134,3 +134,11 @@ body[data-lang=ar] .flow .en,body[data-lang=en] .flow .ar,body[data-lang=ar] art
 .al{margin-top:14px}.al .el{font-size:15px;color:var(--soft);margin-top:2px}
 /* full question in both languages */
 .qb{display:grid;gap:14px;border:1.5px solid var(--ink);padding:16px 18px}.qb>div+div{border-top:1px solid var(--line);padding-top:14px}.qb p{margin-top:6px;font-size:17px;line-height:1.75}.qb [dir=ltr]{text-align:left}.wk .qd .qb{border:0;padding:12px 0 0}
+
+/* law frame and solution table */
+.lt2{border:1.5px solid var(--hi);text-align:center;width:100%}.lt2 caption{background:var(--hi);color:#141414;padding:10px 14px;text-align:center;font-size:18px;line-height:1.5}.lt2 caption span{display:block;font-weight:500;font-size:16px}
+.lt2 td{border:0;padding:8px 4px;vertical-align:middle;line-height:1.4}.lt2 .en td{padding-top:14px;font-weight:600}.lt2 .ar td{color:var(--soft);font-size:15px;padding-top:0}.lt2 .nu td{border-top:1px solid var(--line);font:700 clamp(15px,4vw,22px)/1.4 var(--head);white-space:nowrap}
+.lt2 .op{padding-inline:2px}.lt2 .re td{border-top:1.5px solid var(--hi);font:700 clamp(20px,5vw,28px)/1.4 var(--head);padding:12px}
+.sol td,.sol th{text-align:left;border:1px solid var(--line)}.sol small{display:block;color:var(--soft);font-size:14px;line-height:1.45}.sol th small{color:inherit;font-weight:400}.sol td small[dir=rtl]{text-align:left}.sol td:last-child{white-space:nowrap}
+.wk .scroll>table:not(.sol):not(.lt2) td:nth-child(n+2){direction:ltr;text-align:right;white-space:nowrap}
+@media(max-width:600px){.lt2 td{font-size:13px;padding-inline:2px}.lt2 .ar td{font-size:13px}.sol td,.sol th{padding:7px 6px}.sol small{font-size:12.5px}.wk .scroll>table:not(.sol):not(.lt2) :is(td,th){padding:7px 4px;font-size:13px}}
