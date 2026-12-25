@@ -87,6 +87,14 @@ function home() {
   q.oninput = p.oninput = draw; $('#hb').onclick = () => { q.value = 7880; p.value = 360; draw(); }; draw();
 }
 
+/* ---------- animated solution ---------- */
+const playBtn = (x='') => `<button class="primary mb" data-x="${x}">شاهد الحل متحركاً</button><div class="mp" hidden></div>`;
+function player(b, sol) {
+  let m; const box = b.nextElementSibling;
+  b.onclick = () => { if (m) { m.stop(); m = null; } else { box.hidden = false; m = motion(box, sol, {parts, work, arTerm, sums, num}); }
+    box.hidden = !m; b.textContent = m ? 'أغلق الحل المتحرك' : 'شاهد الحل متحركاً'; };
+}
+
 /* ---------- chapter ---------- */
 function chapter(n) {
   const c = CH[n-1];
@@ -96,14 +104,13 @@ function chapter(n) {
   <div>${c.sec.map((s, i) => `<article id="s${i}"><h2>${s.ar}<span class="en">${s.en}</span></h2>${s.b.map(block).join('')}<button class="done" data-d="${i}" aria-pressed="${!!done[n+'-'+i]}"></button></article>`).join('')}
   <article id="laws"><h2>القوانين وإيجاد المجهول<span class="en">Formulas and finding unknowns</span></h2>${n === 1 ? '<p>هذا الفصل نظري في معظمه، وقوانينه قليلة.</p>' : ''}<div id="lw"></div></article>
   <article id="ex"><h2>تمارين محلولة<span class="en">Solved exercises</span></h2><p>حاول الحل على الورق أولاً ثم افتح الجواب. الأسئلة من الكتاب والحلول من إعداد هذا التطبيق.</p>
-  ${c.ex.map(([r, t, e, a, sol], x) => `<div><details><summary><bdi>${r}</bdi>: ${t}</summary>${pair(e, a)}${c.tips && c.tips[r] ? `<p class="hint"><b>كيف تقرأ السؤال:</b> ${c.tips[r]}</p>` : ''}${sol.some(s => Array.isArray(s) && work(s[0])) ? `<button class="primary mb" data-x="${x}">شاهد الحل متحركاً</button><div class="mp" hidden></div>` : ''}<details><summary>أظهر الحل</summary><div class="exs">${solve(sol)}</div></details></details></div>`).join('')}</article>
+  ${c.ex.map(([r, t, e, a, sol], x) => `<div><details><summary><bdi>${r}</bdi>: ${t}</summary>${pair(e, a)}${c.tips && c.tips[r] ? `<p class="hint"><b>كيف تقرأ السؤال:</b> ${c.tips[r]}</p>` : ''}${sol.some(s => Array.isArray(s) && work(s[0])) ? playBtn(x) : ''}<details><summary>أظهر الحل</summary><div class="exs">${solve(sol)}</div></details></details></div>`).join('')}</article>
   <div class="row"><button class="primary" id="cq">اختبر نفسك في هذا الفصل</button>${n < 5 ? `<a class="btn" href="#ch${n+1}">الفصل التالي</a>` : ''}</div></div></div></section>`;
   const label = b => b.textContent = b.getAttribute('aria-pressed') === 'true' ? 'مكتمل. اضغط للتراجع' : 'فهمت هذا الدرس';
   $$('.done').forEach(b => { label(b); b.onclick = () => {
     const k = n+'-'+b.dataset.d, on = !done[k]; if (on) done[k] = 1; else delete done[k];
     store.set('done', done); b.setAttribute('aria-pressed', on); label(b); $(`.toc [data-to=s${b.dataset.d}]`).classList.toggle('ok', on); }; });
-  $$('.mb').forEach(b => { let m; b.onclick = () => { const box = b.nextElementSibling; if (m) { m.stop(); m = null; } else { box.hidden = false; m = motion(box, c.ex[b.dataset.x][4], {parts, work, arTerm, sums, num}); }
-    box.hidden = !m; b.textContent = m ? 'أغلق الحل المتحرك' : 'شاهد الحل متحركاً'; }; });
+  $$('.mb').forEach(b => player(b, c.ex[b.dataset.x][4]));
   $$('.toc button').forEach(b => b.onclick = () => $('#'+b.dataset.to).scrollIntoView());
   lawBox($('#lw'), LAWS.filter(m => m.ch === n));
   $('#cq').onclick = () => { store.set('qset', {ch:String(n), ty:'all', ct:'10', mode:'learn'}); location.hash = 'quiz'; };
@@ -341,9 +348,9 @@ const solTable = rows => `<div class="scroll"><table class="sol" dir="ltr"><thea
 const solve = sol => { let o = '', r = []; const end = () => { if (r.length) o += solTable(r); r = []; };
   sol.forEach(s => { if (Array.isArray(s)) return r.push(solRow(...s)); end(); o += s.j ? journal(...s.j) : s.t ? table(...s.t) : `<p>${sums(s)}</p>`; }); end(); return o; };
 LESSONS.forEach(l => {
-  const r = l.steps.filter(s => s[5] && s[2] && work(s[2]) && !/^(سؤال من الكتاب|إذا )/.test(s[0])).map(s => solRow(s[2], s[5], (s[0].match(/للمادة ([AB])/) || [])[1]));
+  const r = l.steps.filter(s => s[5] && s[2] && work(s[2]) && !/^(سؤال من الكتاب|إذا )/.test(s[0])).map(s => [s[2], s[5], (s[0].match(/للمادة ([AB])/) || [])[1]]); l.sol = r;
   const k = l.steps.findIndex(s => s[0] === 'جرّب وحدك');
-  l.steps.splice(k < 0 ? l.steps.length : k, 0, ['الحل كاملاً في جدول', 'هذا حل السؤال كله من أول خطوة إلى آخر خطوة. غطِّ عمود الناتج، وحاول أن تحسبه وحدك.', '', '', null, '', solTable(r)]);
+  l.steps.splice(k < 0 ? l.steps.length : k, 0, ['الحل كاملاً في جدول', 'هذا حل السؤال كله من أول خطوة إلى آخر خطوة. غطِّ عمود الناتج، وحاول أن تحسبه وحدك. أو شاهد الحل متحركاً من الزر.', '', '', null, '', solTable(r.map(s => solRow(...s)))]);
 });
 const answer = t => { const l = t.split('<br>').map(x => x.split('[[')), ok = x => x[1] && work(x[0]); return l.filter(ok).length < 3 ? answerLines(t) : solTable(l.filter(ok).map(x => solRow(x[0], x[1].replace(']]', ''))))+l.filter(x => !ok(x)).map(x => `<div class="al">${sums(x[0])}</div>`).join(''); };
 const answerLines = t => t.split('<br>').map(l => { const [a, w] = l.split('[['); return `<div class="al">${sums(a)}${w ? enLaw(w.replace(']]', '')) : ''}</div>`; }).join('');
@@ -357,13 +364,14 @@ function lesson(id) {
     const [t, p, big, , q, law, tb] = S[i], lt = law && lawTable(big, law), kn = known(i), last = i === S.length-1, rd = S.findIndex(x => x[0].startsWith('نقرأ')), prac = t === 'جرّب وحدك' && L.tq, full = prac || i === Math.max(rd, 0); at[id] = i; store.set('at', at);
     main.innerHTML = `<section class="band"><div class="wk"><p class="wf"><a href="#home">الدروس</a> / الدرس ${n+1}: ${L.t} (${L.ex})</p>
     <div class="bar"><i style="width:${(i+1)/S.length*100}%"></i></div><p class="wf">الخطوة ${i+1} من ${S.length}</p>
-    <h1 tabindex="-1">${t}</h1>${full ? qBox(prac || L.q) : ''}<p class="wt">${sums(p)}</p>${tb ? (Array.isArray(tb) ? table(...tb) : tb) : ''}${lt || ''}${big && !lt ? `<div class="wb" dir="${isAr(big) ? 'rtl' : 'ltr'}">${big}</div>` : ''}${law && !lt ? `<div class="lw">${enLaw(law)}</div>` : ''}
+    <h1 tabindex="-1">${t}</h1>${full ? qBox(prac || L.q) : ''}<p class="wt">${sums(p)}</p>${t === 'الحل كاملاً في جدول' ? playBtn() : ''}${tb ? (Array.isArray(tb) ? table(...tb) : tb) : ''}${lt || ''}${big && !lt ? `<div class="wb" dir="${isAr(big) ? 'rtl' : 'ltr'}">${big}</div>` : ''}${law && !lt ? `<div class="lw">${enLaw(law)}</div>` : ''}
     ${q ? `<details><summary>${sums(q[0])}</summary>${answer(q[1])}</details>` : ''}
     ${kn.length ? `<div class="wn"><span>ما عرفناه حتى الآن</span>${kn.map(k => `<bdi>${k}</bdi>`).join('')}</div>` : ''}
     ${full ? '' : `<details class="qd"><summary>نص السؤال كاملاً (English + عربي)</summary>${qBox(L.q)}</details>`}
     <div class="row">${i ? '<button id="wp">السابق</button>' : ''}<button class="primary" id="wx">${!last ? 'التالي' : nx ? 'أكملت. الدرس التالي: '+nx.t : 'أكملت كل الدروس'}</button></div>
     ${last ? `<p class="wf"><button class="lk" id="wr">أعد الدرس من البداية</button> أو <a href="#ch${L.ch}">افتح تمارين الفصل ${L.ch}</a></p>` : ''}</div></section>`;
     const go = k => () => { i = k; draw(); scrollTo(0, 0); $('.wk h1').focus({preventScroll:true}); };
+    if ($('.mb')) player($('.mb'), L.sol);
     if (i) $('#wp').onclick = go(i-1); if (last) $('#wr').onclick = go(0);
     $('#wx').onclick = last ? () => { lesDone[id] = 1; store.set('lessons', lesDone); location.hash = nx ? 'l-'+nx.id : 'home'; } : go(i+1);
   };
