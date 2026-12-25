@@ -96,12 +96,14 @@ function chapter(n) {
   <div>${c.sec.map((s, i) => `<article id="s${i}"><h2>${s.ar}<span class="en">${s.en}</span></h2>${s.b.map(block).join('')}<button class="done" data-d="${i}" aria-pressed="${!!done[n+'-'+i]}"></button></article>`).join('')}
   <article id="laws"><h2>القوانين وإيجاد المجهول<span class="en">Formulas and finding unknowns</span></h2>${n === 1 ? '<p>هذا الفصل نظري في معظمه، وقوانينه قليلة.</p>' : ''}<div id="lw"></div></article>
   <article id="ex"><h2>تمارين محلولة<span class="en">Solved exercises</span></h2><p>حاول الحل على الورق أولاً ثم افتح الجواب. الأسئلة من الكتاب والحلول من إعداد هذا التطبيق.</p>
-  ${c.ex.map(([r, t, e, a, sol]) => `<div><details><summary><bdi>${r}</bdi>: ${t}</summary>${pair(e, a)}${c.tips && c.tips[r] ? `<p class="hint"><b>كيف تقرأ السؤال:</b> ${c.tips[r]}</p>` : ''}<details><summary>أظهر الحل</summary><div class="exs">${solve(sol)}</div></details></details></div>`).join('')}</article>
+  ${c.ex.map(([r, t, e, a, sol], x) => `<div><details><summary><bdi>${r}</bdi>: ${t}</summary>${pair(e, a)}${c.tips && c.tips[r] ? `<p class="hint"><b>كيف تقرأ السؤال:</b> ${c.tips[r]}</p>` : ''}${sol.some(s => Array.isArray(s) && work(s[0])) ? `<button class="primary mb" data-x="${x}">شاهد الحل متحركاً</button><div class="mp" hidden></div>` : ''}<details><summary>أظهر الحل</summary><div class="exs">${solve(sol)}</div></details></details></div>`).join('')}</article>
   <div class="row"><button class="primary" id="cq">اختبر نفسك في هذا الفصل</button>${n < 5 ? `<a class="btn" href="#ch${n+1}">الفصل التالي</a>` : ''}</div></div></div></section>`;
   const label = b => b.textContent = b.getAttribute('aria-pressed') === 'true' ? 'مكتمل. اضغط للتراجع' : 'فهمت هذا الدرس';
   $$('.done').forEach(b => { label(b); b.onclick = () => {
     const k = n+'-'+b.dataset.d, on = !done[k]; if (on) done[k] = 1; else delete done[k];
     store.set('done', done); b.setAttribute('aria-pressed', on); label(b); $(`.toc [data-to=s${b.dataset.d}]`).classList.toggle('ok', on); }; });
+  $$('.mb').forEach(b => { let m; b.onclick = () => { const box = b.nextElementSibling; if (m) { m.stop(); m = null; } else { box.hidden = false; m = motion(box, c.ex[b.dataset.x][4], {parts, work, arTerm, sums, num}); }
+    box.hidden = !m; b.textContent = m ? 'أغلق الحل المتحرك' : 'شاهد الحل متحركاً'; }; });
   $$('.toc button').forEach(b => b.onclick = () => $('#'+b.dataset.to).scrollIntoView());
   lawBox($('#lw'), LAWS.filter(m => m.ch === n));
   $('#cq').onclick = () => { store.set('qset', {ch:String(n), ty:'all', ct:'10', mode:'learn'}); location.hash = 'quiz'; };
