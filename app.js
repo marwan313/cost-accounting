@@ -364,7 +364,7 @@ function lesson(id) {
     const [t, p, big, , q, law, tb] = S[i], lt = law && lawTable(big, law), kn = known(i), last = i === S.length-1, rd = S.findIndex(x => x[0].startsWith('نقرأ')), prac = t === 'جرّب وحدك' && L.tq, full = prac || i === Math.max(rd, 0); at[id] = i; store.set('at', at);
     main.innerHTML = `<section class="band"><div class="wk"><p class="wf"><a href="#home">الدروس</a> / الدرس ${n+1}: ${L.t} (${L.ex})</p>
     <div class="bar"><i style="width:${(i+1)/S.length*100}%"></i></div><p class="wf">الخطوة ${i+1} من ${S.length}</p>
-    <h1 tabindex="-1">${t}</h1>${i ? '' : playBtn()}${full ? qBox(prac || L.q) : ''}<p class="wt">${sums(p)}</p>${t === 'الحل كاملاً في جدول' ? playBtn() : ''}${tb ? (Array.isArray(tb) ? table(...tb) : tb) : ''}${lt || ''}${big && !lt ? `<div class="wb" dir="${isAr(big) ? 'rtl' : 'ltr'}">${big}</div>` : ''}${law && !lt ? `<div class="lw">${enLaw(law)}</div>` : ''}
+    <h1 tabindex="-1">${t}</h1>${full ? qBox(prac || L.q) : ''}${i === Math.max(rd, 0) ? playBtn() : ''}<p class="wt">${sums(p)}</p>${t === 'الحل كاملاً في جدول' ? playBtn() : ''}${tb ? (Array.isArray(tb) ? table(...tb) : tb) : ''}${lt || ''}${big && !lt ? `<div class="wb" dir="${isAr(big) ? 'rtl' : 'ltr'}">${big}</div>` : ''}${law && !lt ? `<div class="lw">${enLaw(law)}</div>` : ''}
     ${q ? `<details><summary>${sums(q[0])}</summary>${answer(q[1])}</details>` : ''}
     ${kn.length ? `<div class="wn"><span>ما عرفناه حتى الآن</span>${kn.map(k => `<bdi>${k}</bdi>`).join('')}</div>` : ''}
     ${full ? '' : `<details class="qd"><summary>نص السؤال كاملاً (English + عربي)</summary>${qBox(L.q)}</details>`}
