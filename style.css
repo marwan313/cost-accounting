@@ -143,3 +143,5 @@ body[data-lang=ar] .flow .en,body[data-lang=en] .flow .ar,body[data-lang=ar] art
 .wk .scroll>table:not(.sol):not(.lt2) td:nth-child(n+2){direction:ltr;text-align:right;white-space:nowrap}
 @media(max-width:600px){.lt2 td{font-size:13px;padding-inline:2px}.lt2 .ar td{font-size:13px}.sol td,.sol th{padding:7px 6px}.sol small{font-size:12.5px}.wk .scroll>table:not(.sol):not(.lt2) :is(td,th){padding:7px 4px;font-size:13px}}
 .exs>*+*{margin-top:14px}.exs>p>b{font-size:19px}
+/* how to read the question */
+.hint{border-inline-start:4px solid var(--hi);padding:8px 14px;margin:14px 0;line-height:1.8}
