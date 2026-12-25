@@ -142,3 +142,4 @@ body[data-lang=ar] .flow .en,body[data-lang=en] .flow .ar,body[data-lang=ar] art
 .sol td,.sol th{text-align:left;border:1px solid var(--line)}.sol small{display:block;color:var(--soft);font-size:14px;line-height:1.45}.sol th small{color:inherit;font-weight:400}.sol td small[dir=rtl]{text-align:left}.sol td:last-child{white-space:nowrap}
 .wk .scroll>table:not(.sol):not(.lt2) td:nth-child(n+2){direction:ltr;text-align:right;white-space:nowrap}
 @media(max-width:600px){.lt2 td{font-size:13px;padding-inline:2px}.lt2 .ar td{font-size:13px}.sol td,.sol th{padding:7px 6px}.sol small{font-size:12.5px}.wk .scroll>table:not(.sol):not(.lt2) :is(td,th){padding:7px 4px;font-size:13px}}
+.exs>*+*{margin-top:14px}.exs>p>b{font-size:19px}
